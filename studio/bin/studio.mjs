@@ -154,7 +154,7 @@ async function main() {
   }
   if (command === "open" || command === "demo") {
     const { openStudio } = await import("../server/server.mjs");
-    const { createDemo } = await import("../lib/demo.mjs");
+    const { createDemo, driveDemo } = await import("../lib/demo.mjs");
     const target = command === "demo" ? await createDemo() : workspace;
     const settings = await readWorkspace(target);
     const port = values.port === undefined ? settings.port ?? 4800 : Number(values.port);
@@ -166,8 +166,10 @@ async function main() {
       if (command === "demo") await fs.rm(target, { recursive: true, force: true });
       throw error;
     }
+    const stopDemo = command === "demo" ? driveDemo(target) : null;
     for (const signal of ["SIGINT", "SIGTERM"]) {
       process.once(signal, async () => {
+        stopDemo?.();
         await app.close();
         if (command === "demo") await fs.rm(target, { recursive: true, force: true });
       });
