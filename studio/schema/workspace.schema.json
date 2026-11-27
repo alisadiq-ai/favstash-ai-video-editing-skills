@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FavStash Studio workspace",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "favstash-studio/0.1"
+    },
+    "kind": {
+      "const": "workspace"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "brands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[a-fA-F0-9]{6}$"
+          },
+          "rules": {
+            "type": "string",
+            "minLength": 1
+          },
+          "favstash": {
+            "type": "object",
+            "properties": {
+              "channels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "disk": {
+      "type": "object",
+      "properties": {
+        "minFreeGB": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": []
+    },
+    "queue": {
+      "type": "object",
+      "properties": {
+        "lockDir": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": []
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "name",
+    "roots",
+    "brands"
+  ]
+}

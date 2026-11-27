@@ -83,3 +83,14 @@ Show the package: files, covers, caption, accounts, settings, times. Send after 
   not zero; never promise reach from an edit alone.
 - After everything is confirmed, delete regenerable scratch (test renders, frame
   dumps, unchosen covers). Keep masters, posted files, the project and reports.
+
+## Reflect confirmed results in Studio
+
+When a new managed reel already has a `studio.json`, update it only after
+FavStash confirms the schedule or publication. Merge `favstash.status`,
+`postIds`, `channels` and `scheduledFor` from the confirmed result, set the
+corresponding `stage` (`scheduled` or `posted`), `progress: 1` and ISO
+`updatedAt`, then replace the metadata atomically. Append one JSON line to
+`studio.log.ndjson` with the same time as `t` and `event` set to the confirmed
+stage. Keep other metadata and original media in place. A prepared caption,
+draft, or pending operation does not advance the Studio stage.

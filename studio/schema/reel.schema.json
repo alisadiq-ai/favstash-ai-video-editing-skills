@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FavStash Studio reel",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "favstash-studio/0.1"
+    },
+    "kind": {
+      "const": "reel"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "project": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "format": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "enum": [
+        "brief",
+        "script",
+        "storyboard",
+        "edit",
+        "render",
+        "review",
+        "ready",
+        "scheduled",
+        "posted",
+        "archived"
+      ]
+    },
+    "progress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "poster": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!\\.(?:/)?$)(?![/\\\\]|[A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*[\\u0000-\\u001f])[^\\\\]+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "final": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!\\.(?:/)?$)(?![/\\\\]|[A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*[\\u0000-\\u001f])[^\\\\]+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^(?!\\.(?:/)?$)(?![/\\\\]|[A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*[\\u0000-\\u001f])[^\\\\]+$"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      }
+    },
+    "agent": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "enum": [
+            "claude-code",
+            "codex"
+          ]
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "app",
+        "session"
+      ]
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!\\.(?:/)?$)(?![/\\\\]|[A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*[\\u0000-\\u001f])[^\\\\]+$"
+          }
+        },
+        "clearable": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!\\.(?:/)?$)(?![/\\\\]|[A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*[\\u0000-\\u001f])[^\\\\]+$"
+          }
+        }
+      },
+      "required": []
+    },
+    "favstash": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "not-scheduled",
+            "scheduled",
+            "posted"
+          ]
+        },
+        "postIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "scheduledFor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "id",
+    "title",
+    "stage",
+    "progress",
+    "updatedAt"
+  ]
+}

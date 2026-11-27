@@ -44,6 +44,13 @@ Every file carries `"schema": "favstash-studio/0.1"`.
 - `queue.lockDir`: optional adapter for an existing render queue. `null` means the
   studio shows its own queue only.
 
+## Brand
+
+Use a workspace brand entry for most setups. For a brand that needs a folder
+manifest, write a `kind: "brand"` manifest with `schema`, `id` and `name`.
+It can also carry `color`, `rules`, `favstash` and `updatedAt`. Its descendants
+inherit the brand ID when they have no explicit brand.
+
 ## Project
 
 Any folder. A project groups reels with one goal: a batch, a series or a campaign.
@@ -107,7 +114,7 @@ Any folder, usually inside its project's folder. One finished video and its vers
 | `poster`, `final`, `versions[].file`, `storage` | Paths relative to the reel folder; they must stay inside it |
 | `storage.keep` | Never cleared. It wins when a path is in both lists |
 | `storage.clearable` | May be cleared once `favstash.status` is `posted` and the creator confirms |
-| `favstash.status` | `not-scheduled`, `scheduled` or `posted`, set by the agent after a FavStash call or by the studio's FavStash sync |
+| `favstash.status` | `not-scheduled`, `scheduled` or `posted`, set by the agent after a FavStash call after confirmation (Studio reads the result locally) |
 | `agent.session` | Lets the studio match token use from local Claude Code or Codex logs to this reel |
 
 Who moves each stage: the agent writes `brief` to `review`; `ready` means the

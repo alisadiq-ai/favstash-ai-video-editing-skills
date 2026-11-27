@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FavStash Studio · Mission Control</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="topbar">
+    <a class="wordmark" href="#/" aria-label="FavStash Studio home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4.5h12v15l-6-4-6 4z"/></svg></span>
+      <span>FavStash <strong>Studio</strong><small id="workspace-label">LOCAL WORKSPACE</small></span>
+    </a>
+    <nav class="topnav" aria-label="Studio">
+      <a href="#/" data-nav="mission">Mission Control</a>
+      <a href="#/storage" data-nav="storage">Storage</a>
+      <a href="#/guide" data-nav="guide">How it works</a>
+    </nav>
+    <a class="connection" href="#/guide" id="connection"><i></i> <span>FavStash <small>Checking…</small></span></a>
+  </header>
+  <main id="content" tabindex="-1"><p class="loading">Connecting to your workspace…</p></main>
+  <footer class="footer"><span>FAVSTASH STUDIO</span><span><i id="stream-light"></i> <span id="stream-status">Connecting</span></span></footer>
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
+  <dialog id="dialog" aria-labelledby="dialog-heading"></dialog>
+</body>
+</html>
