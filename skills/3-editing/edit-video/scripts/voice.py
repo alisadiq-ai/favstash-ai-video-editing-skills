@@ -15,10 +15,29 @@ The reel's spec.py supplies LINES (the same markup the style's build.py reads), 
 said'} for the voice only, and VOICES = {'host': '<voice>', 'guest': '<voice>'}: a Kokoro voice such as 'am_michael' for
 hyperframes. Writes voice/vo.wav and voice/timing.json. Existing takes are reused; --redo
 regenerates the listed lines. Needs python3, numpy and ffmpeg; HyperFrames comes from edit-video's workspace runtime
-(FAVSTASH_HYPERFRAMES overrides).
+(FAVSTASH_HYPERFRAMES overrides). The free voice also needs kokoro-onnx and soundfile: with the workspace venv from
+references/voice.md (.favstash-studio/venv), this script uses it on its own when the current Python lacks them.
 """
 import argparse, difflib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile
-import numpy as np
+
+
+def workspace_venv(*starts):
+    """The workspace venv's Python (.favstash-studio/venv), searched upward from each start; None if there is none."""
+    rel = pathlib.Path('Scripts/python.exe') if os.name == 'nt' else pathlib.Path('bin/python')
+    for base in [*(pathlib.Path(s).resolve() for s in starts), pathlib.Path.cwd()]:
+        for p in [base, *base.parents]:
+            c = p / '.favstash-studio' / 'venv' / rel
+            if c.is_file(): return c
+    return None
+
+
+try:
+    import numpy as np
+except ModuleNotFoundError:
+    venv = workspace_venv(*sys.argv[1:2])
+    if venv and pathlib.Path(sys.executable).resolve() != venv.resolve():
+        os.execv(str(venv), [str(venv), *sys.argv])
+    raise SystemExit('voice.py needs numpy: pip install numpy, or set up the workspace venv (references/voice.md).')
 
 SR = 48000
 AT, TAIL = .10, .8                  # the first word starts at AT; the reel runs TAIL past the last word
@@ -82,9 +101,27 @@ def trim(x):
     return x[a:b]
 
 
+KOKORO = ('kokoro_onnx', 'soundfile')
+
+
+def kokoro_python(start):
+    """The Python that `hyperframes tts` should use: HYPERFRAMES_PYTHON if set; this interpreter when it has the
+    Kokoro packages; else the workspace venv (.favstash-studio/venv) that the setup guide creates. None = HyperFrames'
+    own default (python3 on PATH)."""
+    if os.environ.get('HYPERFRAMES_PYTHON'): return os.environ['HYPERFRAMES_PYTHON']
+    if all(importlib.util.find_spec(m) for m in KOKORO): return sys.executable
+    venv = workspace_venv(start)
+    return str(venv) if venv else None
+
+
 def tts_hyperframes(hf, text, voice, out):
-    r = subprocess.run([*hf, 'tts', text, '-v', voice, '-o', str(out), '--json'], capture_output=True, text=True)
-    if r.returncode or not out.exists(): raise SystemExit(f'hyperframes tts failed: {(r.stdout + r.stderr)[-500:]}')
+    env = dict(os.environ)
+    py = kokoro_python(out.parent)
+    if py: env['HYPERFRAMES_PYTHON'] = py
+    r = subprocess.run([*hf, 'tts', text, '-v', voice, '-o', str(out), '--json'], capture_output=True, text=True, env=env)
+    if r.returncode or not out.exists():
+        raise SystemExit(f'hyperframes tts failed: {(r.stdout + r.stderr)[-500:]}\n'
+                         'The free voice needs kokoro-onnx and soundfile. See "Kokoro through HyperFrames" in references/voice.md.')
 
 
 def heard(hf, wav):

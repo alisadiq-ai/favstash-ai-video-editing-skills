@@ -68,9 +68,22 @@ duplicate check and, optionally, `playwright` for paper-grid page captures. The
 breakout card's built-in person matte compiles with `swiftc` on macOS; elsewhere
 it takes a matte video from another tool. `animated-explainer` and
 `cartoon-character` need `numpy` for the voice and lip-sync steps, and
-`opencv-python` to build a new character. Their free local voice
-(`hyperframes tts`) needs `kokoro-onnx soundfile`. Skip these when the creator
-only needs the other styles.
+`opencv-python` to build a new character. Skip these when the creator only
+needs the other styles.
+
+**The free local voice** (Kokoro through `hyperframes tts`, used by
+`animated-explainer`, `3d-character` and any reel without the creator's own
+recording) needs `numpy kokoro-onnx soundfile`. Install them into the workspace
+venv, which `voice.py` and the doctor find on their own (no environment variable
+needed):
+
+```bash
+python3 -m venv "<workspace>/.favstash-studio/venv"
+"<workspace>/.favstash-studio/venv/bin/pip" install numpy kokoro-onnx soundfile
+```
+
+On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
+`hyperframes tts` call downloads the Kokoro model.
 
 `blender-director` renders in [Blender](https://www.blender.org/download/) 4.2 or newer
 (free). Install it only when the creator wants that style; the skill runs it headless
@@ -103,7 +116,9 @@ Check the report, not just the exit code: Node, npm, FFmpeg, FFprobe, yt-dlp,
 HyperFrames and GSAP must each be available for the complete setup (`renderReady`,
 `glassReady` and `productMotionAdsReady`). A missing downloader can leave local editing usable but
 reference-URL analysis pending. `paperGridReady`, `breakoutCardReady` and
-`duplicateCheckReady` report the optional Python pieces.
+`duplicateCheckReady` report the optional Python pieces. `freeVoiceReady` reports
+the free local voice; when the creator wants it and it is false, set up the
+workspace venv from step 2.
 
 A CLI version check alone does not verify rendering. Use the installed
 `.favstash-studio/runtime/node_modules/.bin/hyperframes` executable (on Windows,
