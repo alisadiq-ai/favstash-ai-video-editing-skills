@@ -21,6 +21,12 @@ const nodeMajor = Number(process.versions.node.split(".")[0]);
 // Optional: the paper-grid and breakout-card builders and the duplicate check run on Python.
 const python = commandStatus("python3", ["--version"]);
 const pythonModule = (module) => python.available && commandStatus("python3", ["-c", `import ${module}`]).available;
+// The free local voice: `hyperframes tts` runs Kokoro on HYPERFRAMES_PYTHON, which voice.py points at the workspace
+// venv (.favstash-studio/venv) when the current Python lacks the packages. Check that same interpreter.
+const venvPython = path.join(studioPath(workspace), "venv", process.platform === "win32" ? path.join("Scripts", "python.exe") : path.join("bin", "python"));
+const venvAvailable = await pathExists(venvPython);
+const voicePython = process.env.HYPERFRAMES_PYTHON || (venvAvailable ? venvPython : python.available ? "python3" : null);
+const voiceModules = (modules) => Boolean(voicePython) && commandStatus(voicePython, ["-c", `import ${modules}`]).available;
 const checks = {
   node: {
     available: nodeMajor >= 22,
@@ -49,6 +55,12 @@ const checks = {
   pythonPdq: { available: pythonModule("pdqhash") && pythonModule("scipy"), note: "duplicate check (pip install pdqhash scipy)" },
   pythonPlaywright: { available: pythonModule("playwright"), note: "paper-grid page captures and snapshots (pip install playwright)" },
   swiftc: { available: process.platform === "darwin" && commandStatus("swiftc", ["--version"]).available, note: "breakout-card built-in matte on macOS; elsewhere pass --matte" },
+  freeVoice: {
+    available: voiceModules("numpy, kokoro_onnx, soundfile"),
+    python: voicePython,
+    venv: venvAvailable ? venvPython : null,
+    note: "Free local voice (Kokoro through hyperframes tts) for voice.py: numpy, kokoro-onnx, soundfile",
+  },
   // Optional: the preferred FavStash route for local coding agents.
   favstashCli: {
     available: favstash.available && (favstashMajor > 0 || favstashMinor >= 4),
@@ -70,6 +82,7 @@ const report = {
   paperGridReady: checks.hyperframes.available && checks.gsap.available && checks.python.available,
   breakoutCardReady: checks.hyperframes.available && checks.gsap.available && checks.pythonNumpy.available && checks.pythonOpenCv.available,
   duplicateCheckReady: checks.ffmpeg.available && checks.pythonNumpy.available && checks.pythonPdq.available,
+  freeVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.freeVoice.available,
   checks,
   guidance: [
     !checks.node.available && "Install Node.js 22 or newer.",
@@ -79,6 +92,7 @@ const report = {
     !checks.python.available && "Optional: install Python 3 for the paper-grid and breakout-card styles and the duplicate check.",
     checks.python.available && !(checks.pythonNumpy.available && checks.pythonOpenCv.available) && "Optional: pip install numpy opencv-python for breakout-card plates.",
     checks.python.available && !checks.pythonPdq.available && "Optional: pip install pdqhash scipy numpy for the duplicate check.",
+    checks.python.available && !checks.freeVoice.available && `Optional, for the free local voice: python3 -m venv "${path.join(studioPath(workspace), "venv")}", then install numpy kokoro-onnx soundfile with that venv's pip. voice.py finds the venv on its own.`,
     !checks.favstashCli.available && "Optional: for FavStash in Codex or Claude Code, install the CLI with npm install -g @sketric/favstash-mcp@latest (see publish-and-analyze).",
   ].filter(Boolean),
 };
@@ -99,6 +113,7 @@ if (args.json) {
   console.log(`${icon(checks.python.available)} Python 3 — optional, for paper-grid, breakout-card and the duplicate check`);
   console.log(`${icon(report.breakoutCardReady)} breakout-card plates (numpy, opencv-python)${checks.swiftc.available ? " with the built-in macOS matte" : ""}`);
   console.log(`${icon(report.duplicateCheckReady)} duplicate check (pdqhash, scipy)`);
+  console.log(`${icon(report.freeVoiceReady)} free local voice (Kokoro: numpy, kokoro-onnx, soundfile)${checks.freeVoice.python ? ` on ${checks.freeVoice.python}` : ""}`);
   console.log(`${icon(checks.favstashCli.available)} FavStash CLI${checks.favstashCli.version ? ` ${checks.favstashCli.version}` : ""} — optional, for planning and publishing`);
   if (report.guidance.length) {
     console.log("\nNext steps:");

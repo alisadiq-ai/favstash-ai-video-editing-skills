@@ -78,9 +78,13 @@ def find_gsap(start):
 
 
 def find_cartoon():
-    """The cartoon-character skill: FAVSTASH_CARTOON, or installed next to this skill."""
+    """The cartoon-character skill: FAVSTASH_CARTOON, installed next to this skill, or in a sibling group folder
+    when run from a clone of the whole pack (skills/<group>/cartoon-character)."""
     env = os.environ.get('FAVSTASH_CARTOON')
-    for c in ([pathlib.Path(env)] if env else []) + [SKILL.parent / 'cartoon-character']:
+    candidates = ([pathlib.Path(env)] if env else []) + [SKILL.parent / 'cartoon-character']
+    if SKILL.parent.parent.name == 'skills':   # the pack's own layout: skills/<group>/<skill>
+        candidates += sorted(SKILL.parent.parent.glob('*/cartoon-character'))
+    for c in candidates:
         if (c / 'scripts' / 'presenter.py').is_file():
             return c
     raise SystemExit('This spec has a CHARACTER, which needs the cartoon-character skill: install it next to this skill '
