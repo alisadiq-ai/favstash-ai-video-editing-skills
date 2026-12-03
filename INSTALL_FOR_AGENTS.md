@@ -166,7 +166,29 @@ publishing or analytics needs an account. Show the returned secure setup link
 when needed; the user connects providers inside FavStash. Never claim all
 platforms are ready from one successful call.
 
-## 6. Hand off a ready workspace
+## 6. Open FavStash Studio
+
+Studio is a local page in this pack that shows what the agent is editing, keeps a
+library of every reel and hands finished reels to FavStash. It runs on
+`localhost`, makes no network requests and needs nothing beyond Node.
+
+When the agent is Claude Code or Codex, offer to open it. In Claude Code with the
+plugin installed, that is `/favstash-creator-skills:studio`. Otherwise start it in
+the background and open the printed URL in the in-app browser (or give the user
+the URL):
+
+```bash
+node "<pack>/studio/bin/studio.mjs" open --workspace "<workspace>"
+```
+
+An empty workspace shows a short welcome; `node "<pack>/studio/bin/studio.mjs" demo`
+shows reels moving on their own. Studio writes only inside
+`<workspace>/.favstash-studio/`. If the user wants to see edits made before
+Studio, add each folder read-only with `library <folder>`; never move, rename or
+write into those folders. `summary --json` prints counts only, which
+`favstash doctor --editing` shares with the AI Edit page.
+
+## 7. Hand off a ready workspace
 
 Report briefly:
 
@@ -175,6 +197,7 @@ Report briefly:
 - whether FavStash is verified, pending sign-in/reload, unavailable or skipped,
   and through which route (CLI bridge or remote MCP);
 - whether social accounts are connected, or the exact remaining connection step.
+- the FavStash Studio URL, if the user opened it.
 
 Then offer concrete first prompts:
 

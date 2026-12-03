@@ -179,3 +179,35 @@ test("library shows old folders read-only with brand, project, poster and stage"
   assert.equal(reel.project, found.projects[0].id);
   assert.equal(JSON.stringify(await fs.readdir(nested, { recursive: true })), before);
 });
+
+test("summary prints counts only and skips the pack checkout and Studio's caches", async context => {
+  const root = await directory(context);
+  const command = async (...args) => (await execute(process.execPath, [cli, ...args, "--workspace", root])).stdout.trim();
+  assert.deepEqual(JSON.parse(await command("summary", "--json")),
+    { schema: VERSION, initialized: false, live: 0, review: 0, ready: 0, scheduled: 0, posted: 0 });
+  assert.equal(await fs.stat(hub(root)).catch(() => null), null);
+  await command("init");
+  const stagesSeen = { edit: 2, review: 1, ready: 1, scheduled: 1, posted: 1, archived: 1 };
+  let count = 0;
+  for (const [stage, total] of Object.entries(stagesSeen)) {
+    for (let i = 0; i < total; i += 1) {
+      const folder = path.join(hub(root), "edits", `reel-${count}`);
+      await fs.mkdir(folder, { recursive: true });
+      await atomicManifest(manifestAt(folder), { ...reel, id: `reel-${count++}`, stage });
+    }
+  }
+  // A ready reel FavStash already scheduled counts as scheduled, not ready.
+  const handed = path.join(hub(root), "edits", "handed-over");
+  await fs.mkdir(handed);
+  await atomicManifest(manifestAt(handed), { ...reel, id: "handed-over", stage: "ready", favstash: { status: "scheduled" } });
+  // Reels inside the pack's own checkout or Studio's caches are not the creator's.
+  for (const folder of ["skills-source/examples/sample", "runtime/sample", "cache/sample", "setup-check/sample"]) {
+    const inside = path.join(hub(root), folder);
+    await fs.mkdir(inside, { recursive: true });
+    await atomicManifest(manifestAt(inside), { ...reel, id: folder.replace(/\W/g, "-") });
+  }
+  const summary = JSON.parse(await command("summary", "--json"));
+  assert.deepEqual(summary, { schema: VERSION, initialized: true, live: 2, review: 1, ready: 1, scheduled: 2, posted: 1 });
+  assert.match(await command("summary"), /^2 in progress · 1 to review · 1 ready to post · 2 scheduled · 1 posted$/);
+  assert.equal((await scan(root)).reels.length, 8);
+});

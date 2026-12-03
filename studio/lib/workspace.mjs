@@ -8,6 +8,10 @@ export const hub = workspace => path.join(workspace, ".favstash-studio");
 export const manifestAt = directory => path.join(directory, MANIFEST);
 const ignored = new Set([".git", ".dev-private", "node_modules", ".venv"]);
 const internal = new Set(["assets", "audio", "exports", "hf", "input", "previews", "references", "renders", "runtime", "work"]);
+// Studio's own folders inside the workspace: the pack checkout, its runtime, caches and the
+// setup smoke test. Only `.favstash-studio/edits` holds reels.
+const hubInternal = new Set(["skills-source", "runtime", "cache", "setup-check"]);
+const skipped = (parent, name) => ignored.has(name) || (path.basename(parent) === ".favstash-studio" && hubInternal.has(name));
 const keyFor = value => createHash("sha256").update(value).digest("hex").slice(0, 24);
 
 export async function directories(directory) {
@@ -59,7 +63,7 @@ async function visit(root, action, seen, survey, depth, onFault) {
   await action(canonical, entries);
   if (depth === 0) return;
   for (const entry of entries) {
-    if (!entry.isDirectory() || ignored.has(entry.name)) continue;
+    if (!entry.isDirectory() || skipped(canonical, entry.name)) continue;
     if (internal.has(entry.name)) continue;
     await visit(path.join(canonical, entry.name), action, seen, survey, depth - 1, onFault);
   }
@@ -124,7 +128,7 @@ async function surveyFolder(directory, entries, brands = []) {
 async function undeclaredSize(directory, managed, legacy) {
   let bytes = 0;
   for (const entry of await directories(directory)) {
-    if (ignored.has(entry.name) || entry.name === "runtime") continue;
+    if (skipped(directory, entry.name) || entry.name === "runtime") continue;
     const child = path.join(directory, entry.name);
     if (entry.isDirectory() && !managed.has(child) && !legacy.has(child)) {
       bytes += await undeclaredSize(child, managed, legacy);
@@ -224,6 +228,20 @@ export async function scan(workspace, {
   }
   const byUpdate = (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
   return { workspace: settings, brands: [...brands.values()], projects: projects.sort(byUpdate), reels: reels.sort(byUpdate), unmanaged, folders: [...folders], faults };
+}
+
+// Counts only, for the FavStash doctor: no titles, paths or brands leave this function.
+// The buckets follow the Now screen: in progress, waiting for review, ready to post, then FavStash.
+export function summarize(reels) {
+  const order = ["brief", "script", "storyboard", "edit", "render", "review", "ready", "scheduled", "posted", "archived"];
+  const counts = { live: 0, review: 0, ready: 0, scheduled: 0, posted: 0 };
+  for (const reel of reels) {
+    if (reel.stage === "posted" || reel.favstash?.status === "posted") counts.posted += 1;
+    else if (reel.stage === "scheduled" || reel.favstash?.status === "scheduled") counts.scheduled += 1;
+    else if (reel.stage === "ready" || reel.stage === "review") counts[reel.stage] += 1;
+    else if (order.indexOf(reel.stage) < order.indexOf("review")) counts.live += 1;
+  }
+  return counts;
 }
 
 export function declared(reel) {

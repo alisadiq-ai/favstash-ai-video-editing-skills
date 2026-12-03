@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { atomicManifest, events, isWithin, LOG, stages, validate, VERSION } from "../lib/contract.mjs";
-import { declared, directories, hub, manifestAt, readSmall, readWorkspace, safeFile, scan } from "../lib/workspace.mjs";
+import { declared, directories, hub, manifestAt, readSmall, readWorkspace, safeFile, scan, summarize } from "../lib/workspace.mjs";
 
 const execute = promisify(execFile);
 const help = `FavStash Studio
@@ -18,6 +18,7 @@ const help = `FavStash Studio
   select <file> --edit <path>
   scan [--root <path> ...] [--names-only | --sizes]
   check --edit <path>
+  summary [--json]                                    counts only: in progress, review, ready, scheduled, posted
   open [--port <number>]
   demo [--port <number>]
 
@@ -32,7 +33,7 @@ const { values, positionals } = parseArgs({
     project: { type: "string" }, agent: { type: "string" }, session: { type: "string" }, edit: { type: "string" }, progress: { type: "string" },
     note: { type: "string" }, root: { type: "string", multiple: true }, port: { type: "string" },
     "names-only": { type: "boolean" }, sizes: { type: "boolean" }, help: { type: "boolean", short: "h" },
-    label: { type: "string" }, match: { type: "string" }, color: { type: "string" },
+    label: { type: "string" }, match: { type: "string" }, color: { type: "string" }, json: { type: "boolean" },
   },
 });
 const [command, operand, extra] = positionals;
@@ -155,6 +156,15 @@ async function main() {
       roots: values.root, survey: true, namesOnly: values["names-only"], sizes: values.sizes,
     }), null, 2));
   }
+  if (command === "summary") {
+    // Read-only. A folder without Studio settings has no managed reels, so it is not walked at all.
+    const initialized = await fs.lstat(manifestAt(hub(workspace))).then(info => info.isFile(), () => false);
+    const counts = initialized ? summarize((await scan(workspace)).reels) : summarize([]);
+    if (values.json) return console.log(JSON.stringify({ schema: VERSION, initialized, ...counts }));
+    return console.log(initialized
+      ? `${counts.live} in progress · ${counts.review} to review · ${counts.ready} ready to post · ${counts.scheduled} scheduled · ${counts.posted} posted`
+      : "No FavStash Studio in this folder yet. Run: init");
+  }
   if (command === "check") {
     const edit = await fs.realpath(path.resolve(workspace, values.edit ?? process.cwd()));
     const data = JSON.parse(await readSmall(manifestAt(edit)));
@@ -185,11 +195,16 @@ async function main() {
     const port = values.port === undefined ? settings.port ?? 4800 : Number(values.port);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be 1–65535");
     let app;
-    try {
-      app = await openStudio({ workspace: target, port, demo: command === "demo" });
-    } catch (error) {
-      if (command === "demo") await fs.rm(target, { recursive: true, force: true });
-      throw error;
+    // Without an explicit --port, step past a port that is already taken (another studio, say).
+    const tries = values.port === undefined ? 10 : 1;
+    for (let attempt = 0; !app; attempt += 1) {
+      try {
+        app = await openStudio({ workspace: target, port: port + attempt, demo: command === "demo" });
+      } catch (error) {
+        if (error.code === "EADDRINUSE" && attempt + 1 < tries) continue;
+        if (command === "demo") await fs.rm(target, { recursive: true, force: true });
+        throw error.code === "EADDRINUSE" ? new Error(`Port ${port + attempt} is already in use. Pick another with --port`) : error;
+      }
     }
     const stopDemo = command === "demo" ? driveDemo(target) : null;
     for (const signal of ["SIGINT", "SIGTERM"]) {

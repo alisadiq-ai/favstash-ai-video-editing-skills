@@ -22,9 +22,10 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
    below, substituting the absolute creator workspace. Run the server in a
    persistent local terminal and verify its printed URL responds. Open that
    URL in the user's in-app browser or preview when the host exposes one,
-   otherwise give the localhost link. If port 4800 is in use, verify that the
-   process already serves this workspace or choose an available port with
-   `--port`. To tour with synthetic data first, run `npm run studio -- demo`
+   otherwise give the localhost link. If port 4800 is in use, `open` moves to
+   the next free port (unless you pass `--port`); first check whether a running
+   studio already serves this workspace. In Claude Code with the plugin
+   installed, `/favstash-creator-skills:studio` does this step. To tour with synthetic data first, run `npm run studio -- demo`
    and stop it before starting the live workspace on the same port.
 
    ```sh
@@ -57,4 +58,6 @@ manifest in a fresh project folder as described in the contract and use its
 `id` in each reel. The folder layout remains up to the agent. For a standalone
 edit, skip the project field. Use `npm run studio -- scan --root <path>` to
 survey existing folders read-only. Studio's Storage screen also runs a dry
-scan of declared files.
+scan of declared files. `npm run studio -- summary --json` prints counts only (in progress,
+review, ready, scheduled, posted) for the FavStash doctor; it reads nothing
+outside an initialized workspace.
