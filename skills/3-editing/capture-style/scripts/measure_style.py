@@ -116,25 +116,30 @@ def read_frames(path: Path, info: dict, width: int, start: float, duration: floa
     cmd += ["-i", str(path)]
     if duration:
         cmd += ["-t", f"{duration:.3f}"]
-    vf = f"fps={info['rate']}"
-    if select is not None:
-        vf += ",select=" + "+".join(f"eq(n\\,{i})" for i in select)
-    vf += f",scale={w}:{h}:flags=area"
-    cmd += ["-an", "-vf", vf]
-    if select is not None:
-        cmd += ["-fps_mode", "passthrough"]
-    cmd += ["-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    # Frames are picked here, not with an FFmpeg select expression: a select with more than about 100
+    # eq() terms fails to parse ("Cannot allocate memory"), which silently dropped pass 2 on fast-cut videos.
+    vf = f"fps={info['rate']},scale={w}:{h}:flags=area"
+    cmd += ["-an", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    wanted = set(select) if select is not None else None
+    last = max(wanted) if wanted else None
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     size = w * h * 3
+    i = 0
     try:
         while True:
             buf = proc.stdout.read(size)
             if len(buf) < size:
                 break
-            yield np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+            if wanted is None or i in wanted:
+                yield np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+            i += 1
+            if last is not None and i > last:
+                break
     finally:
         proc.stdout.close()
         proc.wait()
+        if proc.returncode not in (0, None, -13) and wanted is None:
+            print(f"ffmpeg exited {proc.returncode} while reading {path}", file=sys.stderr)
 
 
 def read_audio(path: Path, start: float, duration: float | None, rate: int = 11025) -> np.ndarray:
