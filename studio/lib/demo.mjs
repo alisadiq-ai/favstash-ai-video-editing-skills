@@ -7,10 +7,10 @@ import { hub, manifestAt } from "./workspace.mjs";
 export async function createDemo() {
   const workspace = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "favstash-demo-")));
   const brands = [
-    { id: "signal", name: "Signal Lab", color: "#b69bff" },
-    { id: "field", name: "Field Notes", color: "#63e6e2" },
-    { id: "foundry", name: "Motion Foundry", color: "#ffb67a" },
-    { id: "after-hours", name: "After Hours", color: "#fd83ba" },
+    { id: "signal", name: "Signal Lab", color: "#6b9bff" },
+    { id: "field", name: "Field Notes", color: "#34d399" },
+    { id: "foundry", name: "Motion Foundry", color: "#fbbf24" },
+    { id: "after-hours", name: "After Hours", color: "#f0a3e3" },
   ];
   const projects = [
     ["signal", "desk-series", "The desk series"],

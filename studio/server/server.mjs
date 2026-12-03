@@ -13,7 +13,7 @@ import { cpuSampler, favstashStatus, renderQueue, system, usage } from "./teleme
 const staticRoot = fileURLToPath(new URL("../ui/", import.meta.url));
 const staticRoutes = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
-  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
+  ["/logo.png", ["../../.claude-plugin/icon.png", "image/png"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
 ]);

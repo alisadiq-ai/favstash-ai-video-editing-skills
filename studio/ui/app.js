@@ -9,7 +9,7 @@ const TRACK = ["brief", "script", "storyboard", "edit", "render", "review", "rea
 const SHORT = { brief: "Brief", script: "Script", storyboard: "Board", edit: "Edit", render: "Render", review: "Review", ready: "Ready" };
 const DOING = { brief: "Reading the brief", script: "Writing the script", storyboard: "Planning the shots", edit: "Editing", render: "Rendering",
   review: "Waiting for your review", ready: "Ready to post", scheduled: "Scheduled", posted: "Posted", archived: "Finished" };
-const PALETTE = ["#a78bfa", "#6d8bff", "#f472b6", "#2dd4bf", "#a3e635", "#fb923c"];
+const PALETTE = ["#6b9bff", "#f0a3e3", "#34d399", "#fbbf24", "#a3c1ff", "#fb923c"];
 const LIVE_WINDOW = 2 * 60 * 60 * 1000;
 const SETUP = "Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.";
 const STARTER = "Make a reel from my latest recording with the FavStash editing skills and track it in FavStash Studio.";
@@ -59,7 +59,7 @@ function colorOf(id) {
   const brand = brandOf(id);
   if (/^#[\da-f]{6}$/i.test(brand?.color ?? "")) return brand.color;
   const at = state?.brands.findIndex(item => item.id === id) ?? -1;
-  return at < 0 ? "#6f7894" : PALETTE[at % PALETTE.length];
+  return at < 0 ? "#8e8e97" : PALETTE[at % PALETTE.length];
 }
 const agentName = reel => reel.readOnly ? "Folder" : reel.agent?.app === "codex" ? "Codex" : reel.agent?.app === "claude-code" ? "Claude Code" : "Agent";
 const media = (reel, file) => `/media?${new URLSearchParams({ reel: reel.key, file })}`;
@@ -72,12 +72,12 @@ function label(reel) {
   return (SHORT[reel.stage] ?? reel.stage).toUpperCase();
 }
 function tint(reel) {
-  if (isPosted(reel)) return "#8b93ad";
-  if (isScheduled(reel)) return "#a7bcff";
-  if (reel.stage === "ready") return "#eceef8";
-  if (reel.stage === "review") return "#c9b8ff";
-  if (isWorking(reel)) return "#a78bfa";
-  return "#9aa3bf";
+  if (isPosted(reel)) return "#8e8e97";
+  if (isScheduled(reel)) return "#a3c1ff";
+  if (reel.stage === "ready") return "#f4f4f5";
+  if (reel.stage === "review") return "#f0a3e3";
+  if (isWorking(reel)) return "#6b9bff";
+  return "#9f9fa8";
 }
 function frame(reel, { tag = true, scan = false } = {}) {
   const src = still(reel);
@@ -241,9 +241,9 @@ function updateLibrary() {
   setHTML("status", FILTERS.map(([id, name]) => `<button data-act="status" data-id="${id}" aria-pressed="${statusFilter === id}">${name} <small>${state.reels.filter(PASSES[id]).length}</small></button>`).join(""));
   const counts = new Map();
   for (const reel of state.reels) counts.set(reel.brand ?? "unsorted", (counts.get(reel.brand ?? "unsorted") ?? 0) + 1);
-  const chips = [["all", "All brands", state.reels.length, "#a78bfa"],
+  const chips = [["all", "All brands", state.reels.length, "#6b9bff"],
     ...state.brands.filter(brand => counts.get(brand.id)).map(brand => [brand.id, brand.name, counts.get(brand.id), colorOf(brand.id)])];
-  if (counts.get("unsorted")) chips.push(["unsorted", "Unsorted", counts.get("unsorted"), "#6f7894"]);
+  if (counts.get("unsorted")) chips.push(["unsorted", "Unsorted", counts.get("unsorted"), "#8e8e97"]);
   setHTML("brands", chips.map(([id, name, total, c]) => `<button class="chip" data-act="brand" data-id="${escape(id)}" aria-pressed="${brandFilter === id}" style="--c:${c}"><i></i>${escape(name)} <small>${total}</small></button>`).join(""));
   const needle = query.trim().toLowerCase();
   const list = state.reels.filter(PASSES[statusFilter])
@@ -282,19 +282,19 @@ function satellites() {
 function showView() {
   const stars = [[62, 48], [140, 112], [96, 402], [38, 560], [214, 38], [310, 96], [598, 54], [760, 88], [808, 216], [776, 396], [812, 590], [690, 612], [452, 612], [170, 616], [22, 300], [702, 160]];
   return `<section class="show" aria-label="Show mode">
-    <div class="hud tl"><b>FAVSTASH STUDIO</b><span id="show-sub"></span></div>
+    <div class="hud tl"><b><img src="/logo.png" alt="">FAVSTASH STUDIO</b><span id="show-sub"></span></div>
     <div class="hud tr" id="show-fav"></div>
     <div class="show-stage"><svg class="sky" viewBox="0 0 840 640" role="img" aria-label="Agent core with reels in orbit and brands as planets">
-      <defs><radialGradient id="core-glow"><stop offset="0" stop-color="#a78bfa" stop-opacity=".55"/><stop offset=".55" stop-color="#7c5cfa" stop-opacity=".12"/><stop offset="1" stop-color="#05060d" stop-opacity="0"/></radialGradient></defs>
-      <g fill="#c9d2f0">${stars.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${(.7 + (i % 4) * .2).toFixed(1)}" opacity="${(.4 + (i % 3) * .15).toFixed(2)}"/>`).join("")}</g>
-      <circle cx="420" cy="320" r="300" fill="none" stroke="#1c2340"/>
-      <g class="spin back" style="--dur:220s"><circle cx="420" cy="320" r="228" fill="none" stroke="#2a3360" stroke-dasharray="2 7"/></g>
-      <g class="spin" style="--dur:140s"><circle cx="420" cy="320" r="150" fill="none" stroke="#3b3470" stroke-width="1.2" stroke-dasharray="10 8"/></g>
+      <defs><radialGradient id="core-glow"><stop offset="0" stop-color="#6b9bff" stop-opacity=".5"/><stop offset=".55" stop-color="#f0a3e3" stop-opacity=".12"/><stop offset="1" stop-color="#0e0e10" stop-opacity="0"/></radialGradient></defs>
+      <g fill="#d4d4d8">${stars.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${(.7 + (i % 4) * .2).toFixed(1)}" opacity="${(.4 + (i % 3) * .15).toFixed(2)}"/>`).join("")}</g>
+      <circle cx="420" cy="320" r="300" fill="none" stroke="#25262e"/>
+      <g class="spin back" style="--dur:220s"><circle cx="420" cy="320" r="228" fill="none" stroke="#2c3550" stroke-dasharray="2 7"/></g>
+      <g class="spin" style="--dur:140s"><circle cx="420" cy="320" r="150" fill="none" stroke="#3a4a72" stroke-width="1.2" stroke-dasharray="10 8"/></g>
       <g id="show-links"></g>
       <circle class="breathe" cx="420" cy="320" r="104" fill="url(#core-glow)"/>
-      <g class="spin" style="--dur:12s"><circle cx="420" cy="320" r="84" fill="none" stroke="#4b3f8f" stroke-dasharray="1 5"/><circle cx="504" cy="320" r="11" fill="#120f24" stroke="#a78bfa" stroke-width="1.5"/><circle cx="336" cy="320" r="11" fill="#11141f" stroke="#e1e5f2" stroke-width="1.5"/></g>
-      <circle cx="420" cy="320" r="58" fill="#0e0b1f" stroke="#a78bfa" stroke-width="2" style="filter:drop-shadow(0 0 14px rgba(167,139,250,.8))"/>
-      <g class="spin" style="--dur:9s" stroke="#e4dcff" stroke-width="3" stroke-linecap="round"><path d="M420 296v48M396 320h48M403 303l34 34M437 303l-34 34"/></g>
+      <g class="spin" style="--dur:12s"><circle cx="420" cy="320" r="84" fill="none" stroke="#4a5d8f" stroke-dasharray="1 5"/><circle cx="504" cy="320" r="11" fill="#141a2b" stroke="#6b9bff" stroke-width="1.5"/><circle cx="336" cy="320" r="11" fill="#1f1622" stroke="#f0a3e3" stroke-width="1.5"/></g>
+      <circle cx="420" cy="320" r="58" fill="#10131d" stroke="#6b9bff" stroke-width="2" style="filter:drop-shadow(0 0 14px rgba(107,155,255,.8))"/>
+      <g class="spin" style="--dur:9s" stroke="#f6c3ee" stroke-width="3" stroke-linecap="round"><path d="M420 296v48M396 320h48M403 303l34 34M437 303l-34 34"/></g>
       <g id="show-planets"></g></svg>
       <div id="show-nodes"></div><div class="fx" id="fx"></div></div>
     <div class="hud bl" id="show-gauges"></div>
@@ -309,23 +309,23 @@ function updateShow() {
   const ps = planets();
   const sats = satellites();
   setHTML("show-sub", `${state.reels.filter(isLive).length} LIVE · ${ps.length} BRANDS · ${state.reels.length} REELS`);
-  setHTML("show-fav", `<span class="fav" style="animation:none"><span class="fav-mark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span><b>FavStash <i style="color:var(--mint)">${state.connection === "signed-in" ? "Connected" : state.demo ? "Demo" : "Not connected"}</i></b><small>${state.reels.filter(isScheduled).length} scheduled</small></span></span>`);
+  setHTML("show-fav", `<span class="fav" style="animation:none"><span class="fav-mark"><img src="/logo.png" alt=""></span><span><b>FavStash <i style="color:var(--mint)">${state.connection === "signed-in" ? "Connected" : state.demo ? "Demo" : "Not connected"}</i></b><small>${state.reels.filter(isScheduled).length} scheduled</small></span></span>`);
   setHTML("show-links", ps.map(({ x, y, c, live }, i) => {
     const bend = i % 2 ? .22 : -.22;
     const d = `M420 320 Q${((420 + x) / 2 - (y - 320) * bend).toFixed(1)} ${((320 + y) / 2 + (x - 420) * bend).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
     return `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${live ? .35 : .16}" stroke-width="${live ? 2 : 1.5}"/>${live ? `<path class="flow" d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="6 22" style="--dur:${(1.5 + i * .3).toFixed(1)}s;filter:drop-shadow(0 0 4px ${c})"/>` : ""}`;
   }).join("") + sats.filter(({ reel }) => isLive(reel) && isWorking(reel)).map(({ x, y }, k) =>
-    `<path class="flow" d="M420 320 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#c9b8ff" stroke-width="1.6" stroke-dasharray="3 9" style="--dur:${(.9 + k * .1).toFixed(1)}s;filter:drop-shadow(0 0 5px #a78bfa)"/>`).join(""));
+    `<path class="flow" d="M420 320 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#f0a3e3" stroke-width="1.6" stroke-dasharray="3 9" style="--dur:${(.9 + k * .1).toFixed(1)}s;filter:drop-shadow(0 0 5px #f0a3e3)"/>`).join(""));
   setHTML("show-planets", ps.map(({ brand, x, y, c, live, reels, done }) => {
     const top = y < CY - 180;
     const lx = top ? x + 52 : x;
     const ly = top ? y - 6 : y + 62;
     const anchor = top ? "start" : "middle";
-    return `<circle cx="${x}" cy="${y}" r="34" fill="#0d0f1f" stroke="${c}" stroke-opacity=".45" stroke-width="1.5"/>
-      <circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#1c2236" stroke-width="3"/><circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(done * 251.3).toFixed(1)} 251.3" transform="rotate(-90 ${x} ${y})" style="filter:drop-shadow(0 0 6px ${c});transition:stroke-dasharray .8s"/>
+    return `<circle cx="${x}" cy="${y}" r="34" fill="#141417" stroke="${c}" stroke-opacity=".45" stroke-width="1.5"/>
+      <circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#26262b" stroke-width="3"/><circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(done * 251.3).toFixed(1)} 251.3" transform="rotate(-90 ${x} ${y})" style="filter:drop-shadow(0 0 6px ${c});transition:stroke-dasharray .8s"/>
       <text x="${x}" y="${y + 5}" text-anchor="middle" fill="${c}" style="font:600 14px var(--mono)">${live ? `${Math.round(done * 100)}%` : "IDLE"}</text>
-      <text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#eceef8" style="font:600 13px var(--display)">${escape(brand.name)}</text>
-      <text x="${lx}" y="${ly + 15}" text-anchor="${anchor}" fill="#9aa3bf" style="font:10px var(--mono)">${live} LIVE · ${reels.length} REELS</text>`;
+      <text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#f4f4f5" style="font:600 13px var(--display)">${escape(brand.name)}</text>
+      <text x="${lx}" y="${ly + 15}" text-anchor="${anchor}" fill="#9f9fa8" style="font:10px var(--mono)">${live} LIVE · ${reels.length} REELS</text>`;
   }).join(""));
   setHTML("show-nodes", ps.map(({ brand, x, y }) => {
     const p = toPct(x, y);
@@ -336,9 +336,9 @@ function updateShow() {
     return `<a class="sat" href="#/reel/${reel.key}" style="--x:${p.left}%;--y:${p.top}%;--c:${c};--g:${c}88" aria-label="${escape(reel.title)}">${frame(reel, { tag: false, scan: isLive(reel) && isWorking(reel) })}<span class="chip2">${escape(label(reel))}</span></a>`;
   }).join(""));
   const s = state.system;
-  setHTML("show-gauges", s?.memory && s?.disk ? [gauge("CPU", `${s.cpu ?? 0}%`, (s.cpu ?? 0) / 100, "#a78bfa"),
-    gauge("MEMORY", pct(1 - s.memory.available / s.memory.total), 1 - s.memory.available / s.memory.total, "#6d8bff"),
-    gauge("DISK FREE", bytes(s.disk.available).replace(" ", ""), 1 - s.disk.available / s.disk.total, state.diskFloor && s.disk.available < state.diskFloor * 1e9 ? "#f5b454" : "#2dd4bf")].join("") : "");
+  setHTML("show-gauges", s?.memory && s?.disk ? [gauge("CPU", `${s.cpu ?? 0}%`, (s.cpu ?? 0) / 100, "#6b9bff"),
+    gauge("MEMORY", pct(1 - s.memory.available / s.memory.total), 1 - s.memory.available / s.memory.total, "#f0a3e3"),
+    gauge("DISK FREE", bytes(s.disk.available).replace(" ", ""), 1 - s.disk.available / s.disk.total, state.diskFloor && s.disk.available < state.diskFloor * 1e9 ? "#fbbf24" : "#34d399")].join("") : "");
   const usage = state.usage ? Object.values(state.usage).reduce((sum, row) => ({ output: sum.output + (row?.output ?? 0), cached: sum.cached + (row?.cached ?? 0) }), { output: 0, cached: 0 }) : null;
   setHTML("show-usage", usage ? `TOKENS 24H · ${number(usage.output)} OUT · ${number(usage.cached)} CACHED` : "AGENT FEED");
   const feed = state.reels.flatMap(reel => (reel.activity ?? []).map(item => ({ ...item, reel }))).sort((a, b) => stamp(b.t) - stamp(a.t)).slice(0, 4);
@@ -352,7 +352,7 @@ function fx(kind, reel, title) {
   const sat = satellites().find(item => item.reel.key === reel?.key);
   const origin = kind === "stage" && sat ? toPct(sat.x, sat.y) : { left: 50, top: 50 };
   const wrap = document.createElement("div");
-  wrap.style.cssText = `--cx:${origin.left}%;--cy:${origin.top}%;--tx:${target.left}%;--ty:${target.top}%;--tc:${p?.c ?? "#6d8bff"}`;
+  wrap.style.cssText = `--cx:${origin.left}%;--cy:${origin.top}%;--tx:${target.left}%;--ty:${target.top}%;--tc:${p?.c ?? "#6b9bff"}`;
   wrap.innerHTML = `<span class="ripple"></span><span class="ripple late"></span>${kind === "stage" ? "" : '<span class="comet"></span><span class="land"></span>'}
     <div class="bulletin"><b>● ${escape(title)}</b><span>${escape(reel?.title ?? "")}</span>${p ? `<em>→ ${escape(p.brand.name)}</em>` : ""}</div>`;
   layer.append(wrap);
