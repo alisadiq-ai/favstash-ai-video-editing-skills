@@ -1,725 +1,585 @@
 const content = document.querySelector("main");
+const drawer = document.querySelector("#drawer");
+const scrim = document.querySelector("#scrim");
 const dialog = document.querySelector("dialog");
-const toast = document.querySelector(".toast");
-const stages = ["brief", "script", "storyboard", "edit", "render", "review", "ready", "scheduled", "posted", "archived"];
-const human = { brief: "Brief", script: "Scripting", storyboard: "Storyboarding", edit: "Editing", render: "Rendering",
-  review: "In review", ready: "Ready", scheduled: "Scheduled", posted: "Posted", archived: "Archived" };
-const ladderStages = ["brief", "script", "storyboard", "edit", "render", "review", "ready", "scheduled", "posted"];
-const palette = ["#a78bfa", "#6d8bff", "#f472b6", "#2dd4bf", "#a3e635", "#fb923c"];
+const toasts = document.querySelector("#toasts");
+
+const STAGES = ["brief", "script", "storyboard", "edit", "render", "review", "ready", "scheduled", "posted", "archived"];
+const TRACK = ["brief", "script", "storyboard", "edit", "render", "review", "ready"];
+const SHORT = { brief: "Brief", script: "Script", storyboard: "Board", edit: "Edit", render: "Render", review: "Review", ready: "Ready" };
+const DOING = { brief: "Reading the brief", script: "Writing the script", storyboard: "Planning the shots", edit: "Editing", render: "Rendering",
+  review: "Waiting for your review", ready: "Ready to post", scheduled: "Scheduled", posted: "Posted", archived: "Finished" };
+const PALETTE = ["#a78bfa", "#6d8bff", "#f472b6", "#2dd4bf", "#a3e635", "#fb923c"];
+const LIVE_WINDOW = 2 * 60 * 60 * 1000;
+const SETUP = "Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.";
+const STARTER = "Make a reel from my latest recording with the FavStash editing skills and track it in FavStash Studio.";
+
+const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
+const pct = value => `${Math.round(clamp(value) * 100)}%`;
+const number = value => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value ?? 0);
+const bytes = value => value == null ? "—" : value >= 1e9 ? `${(value / 1e9).toFixed(1)} GB` : value >= 1e6 ? `${(value / 1e6).toFixed(0)} MB` : `${Math.max(1, Math.round(value / 1e3))} KB`;
+const stamp = value => Date.parse(value ?? 0) || 0;
+function ago(value) {
+  const seconds = Math.max(0, (Date.now() - stamp(value)) / 1000);
+  if (seconds < 50) return "just now";
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(new Date(stamp(value)));
+}
+const when = value => new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(stamp(value)));
+const icon = path => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+const ICONS = {
+  close: '<path d="m6 6 12 12M18 6 6 18"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  play: '<path d="m8 5 11 7-11 7z"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  reel: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
+};
+
+let state = null;
+let base = "now";
+let mounted = null;
+let drawerKey = null;
+let brandFilter = "all";
+let statusFilter = "all";
+let query = "";
+let storage = null;
+
+/* ---------- Reel helpers ---------- */
+const index = stage => STAGES.indexOf(stage);
+const isPosted = reel => reel.stage === "posted" || reel.favstash?.status === "posted";
+const isScheduled = reel => !isPosted(reel) && (reel.stage === "scheduled" || reel.favstash?.status === "scheduled");
+const isActive = reel => index(reel.stage) < index("review") && !isScheduled(reel) && !isPosted(reel);
+const isLive = reel => isActive(reel) && Date.now() - stamp(reel.updatedAt) < LIVE_WINDOW;
+const needsYou = reel => !reel.readOnly && !isScheduled(reel) && !isPosted(reel) && (reel.stage === "review" || reel.stage === "ready");
+const isFresh = reel => reel.readOnly && reel.stage === "review";
+const isWorking = reel => ["script", "storyboard", "edit", "render"].includes(reel.stage);
+const brandOf = id => state?.brands.find(brand => brand.id === id);
+const projectOf = id => state?.projects.find(project => project.id === id);
+function colorOf(id) {
+  const brand = brandOf(id);
+  if (/^#[\da-f]{6}$/i.test(brand?.color ?? "")) return brand.color;
+  const at = state?.brands.findIndex(item => item.id === id) ?? -1;
+  return at < 0 ? "#6f7894" : PALETTE[at % PALETTE.length];
+}
+const agentName = reel => reel.readOnly ? "Folder" : reel.agent?.app === "codex" ? "Codex" : reel.agent?.app === "claude-code" ? "Claude Code" : "Agent";
+const media = (reel, file) => `/media?${new URLSearchParams({ reel: reel.key, file })}`;
+const still = reel => reel.poster ? media(reel, reel.poster) : reel.final ? `/thumb?reel=${reel.key}` : null;
+function label(reel) {
+  if (isPosted(reel)) return "POSTED";
+  if (isScheduled(reel)) return reel.favstash?.scheduledFor ? when(reel.favstash.scheduledFor).toUpperCase() : "SCHEDULED";
+  if (reel.stage === "edit" || reel.stage === "render") return `${reel.stage.toUpperCase()} ${pct(reel.progress)}`;
+  if (reel.stage === "archived") return "DONE";
+  return (SHORT[reel.stage] ?? reel.stage).toUpperCase();
+}
+function tint(reel) {
+  if (isPosted(reel)) return "#8b93ad";
+  if (isScheduled(reel)) return "#a7bcff";
+  if (reel.stage === "ready") return "#eceef8";
+  if (reel.stage === "review") return "#c9b8ff";
+  if (isWorking(reel)) return "#a78bfa";
+  return "#9aa3bf";
+}
+function frame(reel, { tag = true, scan = false } = {}) {
+  const src = still(reel);
+  return `<span class="frame" style="--c:${tint(reel)}">${src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="ph">${icon(ICONS.reel)}</span>`}${scan ? '<span class="scan"></span>' : ""}${tag ? `<span class="tag">${escape(label(reel))}</span>` : ""}${reel.readOnly && tag ? '<span class="view">VIEW</span>' : ""}</span>`;
+}
+function track(reel) {
+  const at = TRACK.indexOf(reel.stage);
+  return `<ol class="track" aria-label="Stage: ${escape(DOING[reel.stage])}">${TRACK.map((stage, i) =>
+    `<li class="${i < at ? "done" : i === at ? "now" : ""}"><span></span>${SHORT[stage]}</li>`).join("")}</ol>`;
+}
+const where = reel => [brandOf(reel.brand)?.name, projectOf(reel.project)?.title].filter(Boolean).map(escape).join(" · ") || (reel.readOnly ? escape(reel.source) : "Unsorted");
+
+/* ---------- Chrome ---------- */
+function chrome() {
+  const { page } = route();
+  document.body.classList.toggle("showing", base === "show" && !["reel", "storage", "favstash", "help"].includes(page));
+  document.querySelectorAll("[data-nav]").forEach(link => link.toggleAttribute("aria-current", link.dataset.nav === base));
+  const total = state.reels.length;
+  document.querySelector("#where").textContent = state.demo ? "Demo workspace · nothing real is touched" : `${state.name} · ${total} ${total === 1 ? "reel" : "reels"} on this computer`;
+  const disk = state.system?.disk;
+  const pill = document.querySelector("#disk");
+  if (disk) {
+    const low = state.diskFloor && disk.available < state.diskFloor * 1e9;
+    pill.hidden = false;
+    pill.classList.toggle("low", Boolean(low));
+    pill.textContent = `${bytes(disk.available)} free${low ? " · low" : ""}`;
+  }
+  const words = { demo: ["Demo", "Schedule and analytics"], "signed-in": ["Connected", "Ready to schedule"], expired: ["Sign in again", "Your sign-in expired"],
+    "signed-out": ["Connect", "Schedule from Studio"], unknown: ["Checking", "Schedule and analytics"], unavailable: ["Connect", "Schedule from Studio"] };
+  const [status, line] = words[state.connection] ?? words.unknown;
+  const fav = document.querySelector("#connection");
+  fav.dataset.connected = String(state.connection === "signed-in" || state.connection === "demo");
+  fav.querySelector("b").innerHTML = `FavStash <i>${escape(status)}</i>`;
+  fav.querySelector("small").textContent = line;
+}
+
+/* ---------- Now ---------- */
+function liveCard(reel) {
+  return `<article class="live-card" data-key="${reel.key}" style="--c:${colorOf(reel.brand)}">
+    <a href="#/reel/${reel.key}" aria-label="Open ${escape(reel.title)}">${frame(reel, { scan: isWorking(reel) })}</a>
+    <div class="live-body">
+      <div class="who"><span class="dot"></span><span>${where(reel)}</span><span class="agent ${reel.agent?.app === "codex" ? "codex" : ""}">${escape(agentName(reel))}</span></div>
+      <h3><a href="#/reel/${reel.key}">${escape(reel.title)}</a></h3>
+      ${track(reel)}
+      <p class="status"><span class="txt">${escape(reel.note || DOING[reel.stage])}</span><i class="caret"></i></p>
+      <div class="meter"><span class="bar"><i style="--w:${pct(reel.progress)}"></i></span><b>${pct(reel.progress)}</b><small>${ago(reel.updatedAt)}</small></div>
+    </div></article>`;
+}
+function miniCard(reel) {
+  const ready = reel.stage === "ready";
+  const actions = reel.readOnly
+    ? `<a class="btn small" href="#/reel/${reel.key}">Watch</a>`
+    : ready ? `<button class="btn fav small" data-act="schedule" data-key="${reel.key}">Schedule with FavStash</button><a class="btn small" href="#/reel/${reel.key}">Watch</a>`
+      : `<a class="btn primary small" href="#/reel/${reel.key}">Review</a><button class="btn small" data-act="changes" data-key="${reel.key}">Ask for changes</button>`;
+  const line = ready ? "Approved and ready to post" : reel.readOnly ? `New export · ${ago(reel.updatedAt)}` : `${reel.versions?.length ? `v${String(reel.versions.length).padStart(2, "0")}` : "A cut"} is waiting for you`;
+  return `<div class="mini"><a href="#/reel/${reel.key}">${frame(reel, { tag: false })}</a><div><h3>${escape(reel.title)}</h3><p>${line}</p><div class="acts">${actions}</div></div></div>`;
+}
+function favCard(reel) {
+  const posted = isPosted(reel);
+  const line = posted ? `Posted · ${ago(reel.updatedAt)}` : reel.favstash?.scheduledFor ? `Goes out ${escape(when(reel.favstash.scheduledFor))}` : "On your FavStash calendar";
+  const action = posted ? `<button class="btn small" data-act="analytics" data-key="${reel.key}">How did it do?</button>` : `<a class="btn small" href="#/reel/${reel.key}">Details</a>`;
+  return `<div class="mini"><a href="#/reel/${reel.key}">${frame(reel, { tag: false })}</a><div><h3>${escape(reel.title)}</h3><p>${line}</p><div class="acts">${action}</div></div></div>`;
+}
+function tile(reel) {
+  return `<a class="tile" href="#/reel/${reel.key}">${frame(reel, { scan: isLive(reel) && isWorking(reel) })}<h3>${escape(reel.title)}</h3>
+    <p style="--c:${colorOf(reel.brand)}"><i></i><span>${escape(brandOf(reel.brand)?.name ?? (reel.readOnly ? reel.source : "Unsorted"))} · ${ago(reel.updatedAt)}</span></p></a>`;
+}
+function nowView() {
+  return `<section class="hero"><div><h1 id="now-title"></h1><p id="now-sub"></p></div>
+      <div class="acts"><a class="btn" href="#/show">Show mode</a><a class="btn ghost" href="#/help">How it works</a></div></section>
+    <div id="live" class="live"></div><div id="idle"></div>
+    <section class="section" id="needs-wrap"><div class="section-head"><h2>Needs you <small id="needs-count"></small></h2></div><div class="row" id="needs"></div></section>
+    <section class="section" id="fresh-wrap"><div class="section-head"><h2>New in your folders <small>read-only</small></h2><a href="#/library">See all →</a></div><div class="row" id="fresh"></div></section>
+    <section class="section" id="fav-wrap"><div class="section-head"><h2>On FavStash</h2><a href="#/favstash">How scheduling works</a></div><div class="row" id="favrow"></div></section>
+    <section class="section" id="recent-wrap"><div class="section-head"><h2>Recently made</h2><a href="#/library">Open library →</a></div><div class="grid" id="recent"></div></section>`;
+}
+function setHTML(id, html) {
+  const el = document.getElementById(id);
+  if (el && el.innerHTML !== html) el.innerHTML = html;
+}
+// Keeps each live card's element so a new card animates in and updates don't restart its motion.
+function reconcile(container, items, view) {
+  const existing = new Map([...container.children].map(el => [el.dataset.key, el]));
+  items.forEach((item, i) => {
+    const html = view(item);
+    let el = existing.get(item.key);
+    if (!el) {
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      el = t.content.firstElementChild;
+      el.classList.add("enter");
+      el.addEventListener("animationend", () => el.classList.remove("enter"), { once: true });
+    } else {
+      existing.delete(item.key);
+      if (el.dataset.sig !== html) {
+        const t = document.createElement("template");
+        t.innerHTML = html.trim();
+        if (el.dataset.stage && el.dataset.stage !== item.stage) {
+          el.classList.remove("bump");
+          void el.offsetWidth;
+          el.classList.add("bump");
+        }
+        el.replaceChildren(...t.content.firstElementChild.childNodes);
+      }
+    }
+    el.dataset.sig = html;
+    el.dataset.stage = item.stage;
+    if (container.children[i] !== el) container.insertBefore(el, container.children[i] ?? null);
+  });
+  for (const el of existing.values()) el.remove();
+}
+function onboarding() {
+  return `<div class="steps">
+    <div class="step"><em>01</em><h3>Ask your agent</h3><p>Paste this into Claude Code or Codex. It sets up the editing skills and makes your first reel here.</p><code>${escape(SETUP)}</code><button class="btn primary" data-act="copy" data-text="${escape(SETUP)}">${icon(ICONS.copy)}Copy prompt</button></div>
+    <div class="step"><em>02</em><h3>See the edits you already have</h3><p>Point the studio at a folder of past edits. It only reads: nothing is moved, renamed or changed.</p><code>npm run studio -- library ~/Videos/edits</code><button class="btn" data-act="copy" data-text="npm run studio -- library ~/Videos/edits">${icon(ICONS.copy)}Copy command</button></div>
+    <div class="step"><em>03</em><h3>Watch a demo first</h3><p>A sample workspace where reels move through script, edit, render and review on their own.</p><code>npm run studio -- demo</code><button class="btn" data-act="copy" data-text="npm run studio -- demo">${icon(ICONS.copy)}Copy command</button></div>
+  </div>`;
+}
+function updateNow() {
+  const reels = state.reels;
+  const live = reels.filter(isLive).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 6);
+  const needs = reels.filter(needsYou).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
+  const fav = [...reels.filter(isScheduled).sort((a, b) => stamp(a.favstash?.scheduledFor) - stamp(b.favstash?.scheduledFor)),
+    ...reels.filter(reel => isPosted(reel) && Date.now() - stamp(reel.updatedAt) < 7 * 86400000)].slice(0, 6);
+  const fresh = reels.filter(isFresh).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
+  const recent = reels.filter(reel => !isLive(reel) && !isFresh(reel)).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 12);
+  const many = new Set(live.map(agentName)).size > 1;
+  setHTML("now-title", live.length
+    ? `<span class="livedot"></span>${many ? "Your agents are" : "Your agent is"} making <em>${live.length} ${live.length === 1 ? "reel" : "reels"}</em>`
+    : `<span class="livedot off"></span>${reels.length ? "Nothing in the works right now" : "Welcome to your studio"}`);
+  setHTML("now-sub", live.length ? "Live from your folders. Open a card to watch the cut."
+    : reels.length ? `${needs.length ? `${needs.length} ${needs.length === 1 ? "reel needs" : "reels need"} you. ` : ""}Ask Claude Code or Codex for the next one and it shows up here.`
+      : "Everything stays on this computer. Your agent does the editing; this is where you watch, approve and post.");
+  reconcile(document.getElementById("live"), live, liveCard);
+  setHTML("idle", !reels.length ? onboarding() : live.length ? ""
+    : `<div class="idle-card"><p>Start one from Claude Code or Codex, for example <span class="mono">"Make a reel from my latest recording"</span>. It appears here as soon as your agent starts.</p><button class="btn primary" data-act="copy" data-text="${escape(STARTER)}">${icon(ICONS.copy)}Copy a starter prompt</button></div>`);
+  document.getElementById("needs-wrap").hidden = !needs.length;
+  setHTML("needs-count", needs.length ? String(needs.length) : "");
+  setHTML("needs", needs.slice(0, 6).map(miniCard).join(""));
+  document.getElementById("fresh-wrap").hidden = !fresh.length;
+  setHTML("fresh", fresh.slice(0, 8).map(miniCard).join(""));
+  document.getElementById("fav-wrap").hidden = !fav.length;
+  setHTML("favrow", fav.map(favCard).join(""));
+  document.getElementById("recent-wrap").hidden = !recent.length;
+  setHTML("recent", recent.map(tile).join(""));
+}
+
+/* ---------- Library ---------- */
+const FILTERS = [["all", "All"], ["working", "In progress"], ["needs", "To review"], ["scheduled", "Scheduled"], ["posted", "Posted"], ["done", "Finished"]];
+const PASSES = { all: () => true, working: isActive, needs: reel => needsYou(reel) || isFresh(reel), scheduled: isScheduled, posted: isPosted, done: reel => reel.stage === "archived" };
+function libraryView() {
+  return `<section class="hero"><div><h1>Library</h1><p id="lib-sub"></p></div></section>
+    <div class="tools"><label class="search">${icon(ICONS.search)}<input id="q" type="search" placeholder="Search titles, brands and projects" value="${escape(query)}" autocomplete="off" aria-label="Search the library"></label>
+      <div class="seg" id="status" role="group" aria-label="Filter by status"></div></div>
+    <div class="chips" id="brands" role="group" aria-label="Filter by brand"></div>
+    <div class="grid" id="lib"></div><p class="empty-note" id="lib-empty" hidden>Nothing matches. Clear the search or pick another filter.</p>`;
+}
+function updateLibrary() {
+  const sources = state.library?.length ? ` · read-only folders: ${state.library.map(escape).join(", ")}` : "";
+  setHTML("lib-sub", `${state.reels.length} reels${sources}`);
+  setHTML("status", FILTERS.map(([id, name]) => `<button data-act="status" data-id="${id}" aria-pressed="${statusFilter === id}">${name} <small>${state.reels.filter(PASSES[id]).length}</small></button>`).join(""));
+  const counts = new Map();
+  for (const reel of state.reels) counts.set(reel.brand ?? "unsorted", (counts.get(reel.brand ?? "unsorted") ?? 0) + 1);
+  const chips = [["all", "All brands", state.reels.length, "#a78bfa"],
+    ...state.brands.filter(brand => counts.get(brand.id)).map(brand => [brand.id, brand.name, counts.get(brand.id), colorOf(brand.id)])];
+  if (counts.get("unsorted")) chips.push(["unsorted", "Unsorted", counts.get("unsorted"), "#6f7894"]);
+  setHTML("brands", chips.map(([id, name, total, c]) => `<button class="chip" data-act="brand" data-id="${escape(id)}" aria-pressed="${brandFilter === id}" style="--c:${c}"><i></i>${escape(name)} <small>${total}</small></button>`).join(""));
+  const needle = query.trim().toLowerCase();
+  const list = state.reels.filter(PASSES[statusFilter])
+    .filter(reel => brandFilter === "all" || (brandFilter === "unsorted" ? !reel.brand : reel.brand === brandFilter))
+    .filter(reel => !needle || `${reel.title} ${brandOf(reel.brand)?.name ?? ""} ${projectOf(reel.project)?.title ?? ""} ${reel.id}`.toLowerCase().includes(needle))
+    .sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
+  setHTML("lib", list.slice(0, 240).map(tile).join(""));
+  document.getElementById("lib-empty").hidden = list.length > 0;
+}
+
+/* ---------- Show mode ---------- */
 const W = 840;
 const H = 640;
 const CX = 420;
 const CY = 320;
-const SETUP_PROMPT = "Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.";
-const outline = {
-  reel: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 8h14M9 6v2m6-2v2m-5 4 4 2-4 2z"/>',
-  arrow: '<path d="M5 12h13m-5-5 5 5-5 5"/>',
-  play: '<path d="m8 5 11 7-11 7z"/>',
-  cross: '<path d="m6 6 12 12M18 6 6 18"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-};
-const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${outline[name]}</svg>`;
-const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
-const pct = value => `${Math.round(clamp01(value) * 100)}%`;
-const number = value => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value ?? 0);
-const bytes = value => value === undefined || value === null ? "—" : value >= 1e9 ? `${(value / 1e9).toFixed(1)} GB` : value >= 1e6 ? `${(value / 1e6).toFixed(1)} MB` : value >= 1e3 ? `${(value / 1e3).toFixed(0)} KB` : `${value} B`;
-const time = ts => Number.isFinite(Date.parse(ts)) ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(ts)) : "—";
-const brandOf = id => state?.brands.find(brand => brand.id === id);
-const projectOf = id => state?.projects.find(project => project.id === id);
-const color = (brand, index = 0) => /^#[\da-f]{6}$/i.test(brand?.color ?? "") ? brand.color : palette[index % palette.length];
-const brandColor = id => {
-  const index = state?.brands.findIndex(brand => brand.id === id) ?? 0;
-  return color(brandOf(id), Math.max(index, 0));
-};
-const posterUrl = (reel, file) => `/media?${new URLSearchParams({ reel: reel.key, file })}`;
-const reelLink = reel => `#/reel/${reel.key}`;
-const brandLink = id => `#/brand/${encodeURIComponent(id)}`;
-const current = () => location.hash.slice(2).split("/");
-const index = name => stages.indexOf(name);
-const isActive = reel => index(reel.stage) < index("ready");
-const isWorking = reel => ["script", "storyboard", "edit", "render"].includes(reel.stage);
-const isPosted = reel => reel.stage === "posted" || reel.favstash?.status === "posted";
-const isScheduled = reel => !isPosted(reel) && (reel.stage === "scheduled" || reel.favstash?.status === "scheduled");
-const agentName = reel => reel?.agent?.app === "codex" ? "codex" : reel?.agent?.app === "claude-code" ? "claude" : "agent";
-
-let state;
-let toastTimer;
-let storage = null;
-let loadingStorage = false;
-let showingAll = false;
-let pingKey = null;
-
-function route() {
-  const [page, id, extra] = current();
-  try {
-    return { page: page || "mission", id: id ? decodeURIComponent(id) : null, extra: extra ?? null };
-  } catch {
-    return { page: "missing", id: null, extra: null };
-  }
-}
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("visible"), 4300);
-}
-
-/* ---------- Reel look ---------- */
-function tone(reel) {
-  if (isPosted(reel)) return { c: "#5b6385", g: "rgba(91, 99, 133, .25)" };
-  if (isScheduled(reel)) return { c: "#9db4ff", g: "rgba(109, 139, 255, .35)" };
-  if (reel.stage === "ready") return { c: "#eceef4", g: "rgba(236, 238, 244, .25)" };
-  if (reel.stage === "review") return { c: "#c4b5fd", g: "rgba(167, 139, 250, .45)" };
-  if (isWorking(reel)) return { c: "#a78bfa", g: "rgba(167, 139, 250, .6)" };
-  return { c: "#8f98b3", g: "rgba(143, 152, 179, .2)" };
-}
-function chip(reel) {
-  if (reel.stage === "edit" || reel.stage === "render") return `${reel.stage.toUpperCase()} ${pct(reel.progress)}`;
-  if (isScheduled(reel) && reel.favstash?.scheduledFor) {
-    const when = new Date(reel.favstash.scheduledFor);
-    if (Number.isFinite(when.getTime())) return new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(when).toUpperCase();
-  }
-  if (isScheduled(reel)) return "SCHEDULED";
-  if (isPosted(reel)) return "POSTED";
-  return reel.stage.toUpperCase();
-}
-const score = reel => isPosted(reel) || isScheduled(reel) || index(reel.stage) >= index("ready") ? 1 : (index(reel.stage) + clamp01(reel.progress)) / index("ready");
-const average = reels => reels.length ? reels.reduce((sum, reel) => sum + score(reel), 0) / reels.length : 0;
-function poster(reel, cls = "") {
-  return reel.poster
-    ? `<img class="${cls}" src="${posterUrl(reel, reel.poster)}" alt="" loading="lazy">`
-    : `<span class="poster-ph ${cls}">${icon("reel")}</span>`;
-}
-
-/* ---------- Shared chrome ---------- */
-function levels(level, { brand, project, reel } = {}) {
-  const sep = '<span class="sep" aria-hidden="true">›</span>';
-  const mission = level === "mission" ? '<span class="level here" aria-current="page">MISSION CONTROL</span>' : '<a href="#/">MISSION CONTROL</a>';
-  const brandItem = brand
-    ? level === "brand" && !project ? `<span class="level here" aria-current="page">BRAND · ${escape(brand.name)}</span>` : `<a href="${brandLink(brand.id)}">BRAND · ${escape(brand.name)}</a>`
-    : '<span class="level off">BRAND</span>';
-  const projectItem = project
-    ? level === "brand" ? `<span class="level here" aria-current="page">PROJECT · ${escape(project.title)}</span>` : `<a href="${brandLink(brand.id)}/${project.key}">PROJECT · ${escape(project.title)}</a>`
-    : '<span class="level off">PROJECT</span>';
-  const reelItem = reel ? `<span class="level here" aria-current="page">REEL</span>` : '<span class="level off">REEL</span>';
-  const hint = level === "mission" ? `<span class="hint">${state.demo ? "DEMO WORKSPACE · " : ""}TAP A BRAND TO GO IN</span>` : "";
-  return `<nav class="levels" aria-label="Level">${mission}${sep}${brandItem}${sep}${projectItem}${sep}${reelItem}${hint}</nav>`;
-}
-
-function renderChrome() {
-  const { page } = route();
-  document.querySelectorAll("[data-nav]").forEach(link => {
-    if (link.dataset.nav === page || link.dataset.nav === "mission" && ["brand", "reel"].includes(page)) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
-  document.querySelector("#workspace-label").textContent = `LOCALHOST:${location.port || 80} · ${state.demo ? "DEMO WORKSPACE" : (state.name ?? "LOCAL WORKSPACE").toUpperCase()}`;
-  const label = { demo: "Demo mode", "signed-in": "Connected", expired: "Sign in again", "signed-out": "Not signed in", unknown: "Checking", unavailable: "Not connected" };
-  const detail = { demo: "Demo workspace", "signed-in": "Ready to schedule and check analytics", expired: "Your sign-in expired", "signed-out": "Connect to schedule posts", unknown: "Checking the FavStash CLI", unavailable: "Ask your agent to connect" };
-  const connection = document.querySelector("#connection");
-  connection.dataset.connected = String(state.connection === "signed-in" || state.connection === "demo");
-  connection.querySelector("b").innerHTML = `FavStash <i>● ${escape(label[state.connection] ?? "Checking")}</i>`;
-  connection.querySelector("small").textContent = detail[state.connection] ?? "Local connection";
-  const disk = state.system?.disk;
-  const low = disk && state.diskFloor && disk.available < state.diskFloor * 1e9;
-  const agents = { claude: 0, codex: 0 };
-  for (const reel of state.reels) if (isActive(reel)) agents[agentName(reel) === "codex" ? "codex" : "claude"] += reel.agent ? 1 : 0;
-  document.querySelector("#top-right").innerHTML = `${disk ? `<a class="disk-pill ${low ? "low" : ""}" href="#/storage"><span class="dot ${low ? "live" : ""}"></span>DISK ${bytes(disk.available)}${low ? " · BELOW FLOOR" : " FREE"}</a>` : ""}
-    <span class="agent-chip"><span class="dot live"></span>CLAUDE CODE${agents.claude ? ` ×${agents.claude}` : ""}</span>
-    <span class="agent-chip codex"><span class="dot live" style="animation-duration:1.8s"></span>CODEX${agents.codex ? ` ×${agents.codex}` : ""}</span>`;
-}
-
-/* ---------- Mission control ---------- */
-function totalsHtml() {
-  const reels = state.reels;
-  const cells = [
-    ["Brands", state.brands.length, "#e8ebf5", "rgba(232, 235, 245, .2)"],
-    ["Active projects", state.projects.filter(project => project.status === "active").length, "#e8ebf5", "rgba(232, 235, 245, .2)"],
-    ["Reels in progress", reels.filter(isActive).length, "#e4dcff", "rgba(167, 139, 250, .6)"],
-    ["Renders queued", state.queue?.waiting ?? reels.filter(reel => reel.stage === "render").length, "#fcd9a0", "rgba(245, 180, 84, .5)"],
-    ["Ready to post", reels.filter(reel => reel.stage === "ready" && !isScheduled(reel) && !isPosted(reel)).length, "#e8ebf5", "rgba(232, 235, 245, .2)"],
-    ["Posted via FavStash", reels.filter(isPosted).length, "#cfe0ff", "rgba(109, 139, 255, .45)"],
-  ];
-  return cells.map(([labelText, total, tint, glow]) => `<div class="total" style="--tint:${tint};--glow:${glow}"><strong>${total}</strong><span>${labelText}</span></div>`).join("");
-}
-
-function gauge(labelText, value, fraction, tint, caption, labelTint = tint) {
-  const c = 2 * Math.PI * 30;
-  return `<div class="gauge"><svg viewBox="0 0 76 76" role="img" aria-label="${escape(labelText)} ${escape(value)}">
-    <circle class="track" cx="38" cy="38" r="30"/><circle class="arc" cx="38" cy="38" r="30" stroke="${tint}" stroke-dasharray="${(clamp01(fraction) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)" style="filter:drop-shadow(0 0 5px ${tint})"/>
-    <text x="38" y="43" text-anchor="middle">${escape(value)}</text></svg><b style="color:${labelTint}">${escape(labelText)}</b><small>${escape(caption)}</small></div>`;
-}
-function gaugesHtml() {
-  const s = state.system;
-  if (!s) return '<p class="panel-note">Reading this computer…</p>';
-  const memory = s.memory ? 1 - s.memory.available / s.memory.total : 0;
-  const disk = s.disk ? 1 - s.disk.available / s.disk.total : 0;
-  const low = s.disk && state.diskFloor && s.disk.available < state.diskFloor * 1e9;
-  return [
-    gauge("CPU", `${s.cpu ?? 0}%`, (s.cpu ?? 0) / 100, "#a78bfa", `load ${s.load?.toFixed(1) ?? "—"}`, "#c4b5fd"),
-    gauge("MEMORY", pct(memory), memory, "#60a5fa", s.memory ? `${bytes(s.memory.total - s.memory.available)} of ${bytes(s.memory.total)}` : "—", "#9dc4ff"),
-    gauge("DISK", pct(disk), disk, low ? "#f5b454" : "#6d8bff", s.disk ? `${bytes(s.disk.available)} free` : "—", low ? "#f5b454" : "#9db4ff"),
-    gauge("RENDER", `${s.workers ?? 0}`, 1, "#2dd4bf", "render workers", "#7ee8d8"),
-  ].join("");
-}
-function ladderHtml() {
-  const counts = ladderStages.map(name => [name, state.reels.filter(reel => name === "posted" ? isPosted(reel) : name === "scheduled" ? isScheduled(reel) : reel.stage === name && !isPosted(reel) && !isScheduled(reel)).length]);
-  const max = Math.max(1, ...counts.map(([, total]) => total));
-  const tint = name => ["edit", "render", "review"].includes(name) ? "#a78bfa" : name === "ready" ? "#eceef4" : name === "scheduled" ? "#9db4ff" : name === "posted" ? "#5b6385" : "#8f98b3";
-  return counts.map(([name, total]) => `<div class="rung" style="--tint:${tint(name)}"><span>${name}</span><span class="bar"><i style="--w:${total ? Math.max(6, Math.sqrt(total / max) * 100) : 0}%"></i></span><b>${total}</b></div>`).join("");
-}
-
-function planetLayout() {
-  const brands = state.brands.slice(0, 6);
-  const n = brands.length;
+const toPct = (x, y) => ({ left: (x / W * 100).toFixed(2), top: (y / H * 100).toFixed(2) });
+function planets() {
+  const brands = state.brands.filter(brand => state.reels.some(reel => reel.brand === brand.id)).slice(0, 6);
   return brands.map((brand, i) => {
-    const angle = (-90 + i * 360 / Math.max(n, 1)) * Math.PI / 180;
-    const x = CX + 228 * Math.cos(angle);
-    const y = CY + 228 * Math.sin(angle);
+    const angle = (-90 + i * 360 / Math.max(brands.length, 1)) * Math.PI / 180;
     const reels = state.reels.filter(reel => reel.brand === brand.id);
-    return { brand, i, x, y, reels, live: reels.filter(isActive).length, done: average(reels.filter(reel => !isPosted(reel))), tint: color(brand, i) };
+    const open = reels.filter(reel => !isPosted(reel) && reel.stage !== "archived");
+    const done = open.length ? open.reduce((sum, reel) => sum + (isScheduled(reel) || index(reel.stage) >= index("ready") ? 1 : (index(reel.stage) + clamp(reel.progress)) / index("ready")), 0) / open.length : 1;
+    return { brand, x: CX + 228 * Math.cos(angle), y: CY + 228 * Math.sin(angle), reels, live: reels.filter(isLive).length, done, c: colorOf(brand.id) };
   });
 }
-function satelliteLayout() {
-  const rank = reel => isWorking(reel) ? 0 : reel.stage === "review" ? 1 : reel.stage === "ready" ? 2 : isScheduled(reel) ? 3 : reel.stage === "brief" ? 4 : 5;
-  const picks = [...state.reels].filter(reel => !isPosted(reel) && reel.stage !== "archived")
-    .sort((a, b) => rank(a) - rank(b) || Date.parse(b.updatedAt ?? 0) - Date.parse(a.updatedAt ?? 0)).slice(0, 8);
-  const m = picks.length;
+function satellites() {
+  const rank = reel => isLive(reel) ? 0 : needsYou(reel) ? 1 : isScheduled(reel) ? 2 : 3;
+  const picks = state.reels.filter(reel => !isPosted(reel) && reel.stage !== "archived")
+    .sort((a, b) => rank(a) - rank(b) || stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 8);
   return picks.map((reel, j) => {
-    const angle = (-90 + 360 / Math.max(m, 1) * (j + .5)) * Math.PI / 180;
+    const angle = (-90 + 360 / Math.max(picks.length, 1) * (j + .5)) * Math.PI / 180;
     return { reel, x: CX + 150 * Math.cos(angle), y: CY + 150 * Math.sin(angle) };
   });
 }
-const toPct = (x, y) => ({ left: (x / W * 100).toFixed(2), top: (y / H * 100).toFixed(2) });
-function planetPos(brandId) {
-  const planet = planetLayout().find(item => item.brand.id === brandId);
-  return planet ? { ...toPct(planet.x, planet.y), tint: planet.tint } : null;
+function showView() {
+  const stars = [[62, 48], [140, 112], [96, 402], [38, 560], [214, 38], [310, 96], [598, 54], [760, 88], [808, 216], [776, 396], [812, 590], [690, 612], [452, 612], [170, 616], [22, 300], [702, 160]];
+  return `<section class="show" aria-label="Show mode">
+    <div class="hud tl"><b>FAVSTASH STUDIO</b><span id="show-sub"></span></div>
+    <div class="hud tr" id="show-fav"></div>
+    <div class="show-stage"><svg class="sky" viewBox="0 0 840 640" role="img" aria-label="Agent core with reels in orbit and brands as planets">
+      <defs><radialGradient id="core-glow"><stop offset="0" stop-color="#a78bfa" stop-opacity=".55"/><stop offset=".55" stop-color="#7c5cfa" stop-opacity=".12"/><stop offset="1" stop-color="#05060d" stop-opacity="0"/></radialGradient></defs>
+      <g fill="#c9d2f0">${stars.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${(.7 + (i % 4) * .2).toFixed(1)}" opacity="${(.4 + (i % 3) * .15).toFixed(2)}"/>`).join("")}</g>
+      <circle cx="420" cy="320" r="300" fill="none" stroke="#1c2340"/>
+      <g class="spin back" style="--dur:220s"><circle cx="420" cy="320" r="228" fill="none" stroke="#2a3360" stroke-dasharray="2 7"/></g>
+      <g class="spin" style="--dur:140s"><circle cx="420" cy="320" r="150" fill="none" stroke="#3b3470" stroke-width="1.2" stroke-dasharray="10 8"/></g>
+      <g id="show-links"></g>
+      <circle class="breathe" cx="420" cy="320" r="104" fill="url(#core-glow)"/>
+      <g class="spin" style="--dur:12s"><circle cx="420" cy="320" r="84" fill="none" stroke="#4b3f8f" stroke-dasharray="1 5"/><circle cx="504" cy="320" r="11" fill="#120f24" stroke="#a78bfa" stroke-width="1.5"/><circle cx="336" cy="320" r="11" fill="#11141f" stroke="#e1e5f2" stroke-width="1.5"/></g>
+      <circle cx="420" cy="320" r="58" fill="#0e0b1f" stroke="#a78bfa" stroke-width="2" style="filter:drop-shadow(0 0 14px rgba(167,139,250,.8))"/>
+      <g class="spin" style="--dur:9s" stroke="#e4dcff" stroke-width="3" stroke-linecap="round"><path d="M420 296v48M396 320h48M403 303l34 34M437 303l-34 34"/></g>
+      <g id="show-planets"></g></svg>
+      <div id="show-nodes"></div><div class="fx" id="fx"></div></div>
+    <div class="hud bl" id="show-gauges"></div>
+    <div class="hud br"><span id="show-usage"></span><ul class="ticker" id="show-ticker"></ul></div>
+    <a class="btn exit" href="#/now">Exit show mode · Esc</a></section>`;
 }
-
-function skyHtml(height = H, cy = CY) {
-  const stars = [[62, 48, 1.2, .7], [140, 112, .8, .5], [96, 402, 1, .6], [38, 560, 1.3, .5], [214, 38, .9, .6], [310, 96, .7, .4], [598, 54, 1.1, .7], [760, 88, .8, .5],
-    [808, 216, 1.2, .6], [776, 396, .9, .5], [812, 590, 1.1, .6], [690, 612, .8, .4], [452, 612, 1, .5], [170, 616, .9, .5], [22, 300, 1, .6], [702, 160, .7, .5]]
-    .filter(([, y]) => y < height);
-  return `<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#1a2140"/></pattern>
-    <radialGradient id="core-glow"><stop offset="0" stop-color="#a78bfa" stop-opacity=".55"/><stop offset=".55" stop-color="#7c5cfa" stop-opacity=".12"/><stop offset="1" stop-color="#05060d" stop-opacity="0"/></radialGradient>
-    <radialGradient id="nebula"><stop offset="0" stop-color="#1b1640" stop-opacity=".9"/><stop offset="1" stop-color="#060813" stop-opacity="0"/></radialGradient></defs>
-    <rect width="840" height="${height}" fill="url(#dots)"/><circle cx="420" cy="${cy}" r="330" fill="url(#nebula)"/>
-    <g fill="#c9d2f0">${stars.map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`).join("")}</g>`;
+function gauge(name, value, fraction, c) {
+  const r = 2 * Math.PI * 25;
+  return `<div class="gauge"><svg viewBox="0 0 64 64" role="img" aria-label="${name} ${value}"><circle class="t" cx="32" cy="32" r="25"/><circle class="a" cx="32" cy="32" r="25" stroke="${c}" stroke-dasharray="${(clamp(fraction) * r).toFixed(1)} ${r.toFixed(1)}" transform="rotate(-90 32 32)" style="filter:drop-shadow(0 0 5px ${c})"/><text x="32" y="37" text-anchor="middle">${value}</text></svg><span>${name}</span></div>`;
 }
-function coreHtml() {
-  return `<circle cx="420" cy="320" r="300" fill="none" stroke="#1c2340"/>
-    <g class="spin back" style="--dur:220s"><circle cx="420" cy="320" r="228" fill="none" stroke="#2a3360" stroke-dasharray="2 7"/></g>
-    <g class="spin" style="--dur:140s"><circle cx="420" cy="320" r="150" fill="none" stroke="#3b3470" stroke-width="1.2" stroke-dasharray="10 8"/></g>
-    <circle class="breathe" cx="420" cy="320" r="104" fill="url(#core-glow)"/>
-    <g class="spin" style="--dur:12s"><circle cx="420" cy="320" r="84" fill="none" stroke="#4b3f8f" stroke-dasharray="1 5"/>
-      <circle cx="504" cy="320" r="11" fill="#120f24" stroke="#a78bfa" stroke-width="1.5"/><circle cx="336" cy="320" r="11" fill="#11141f" stroke="#e1e5f2" stroke-width="1.5"/>
-      <circle cx="420" cy="236" r="8" fill="#120f24" stroke="#a78bfa" stroke-width="1.2"/><circle cx="420" cy="404" r="8" fill="#120f24" stroke="#a78bfa" stroke-width="1.2"/></g>
-    <circle cx="420" cy="320" r="58" fill="#0e0b1f" stroke="#a78bfa" stroke-width="2" style="filter:drop-shadow(0 0 14px rgba(167,139,250,.8))"/>
-    <g class="spin" style="--dur:9s" stroke="#e4dcff" stroke-width="3" stroke-linecap="round"><path d="M420 296v48M396 320h48M403 303l34 34M437 303l-34 34"/></g>`;
-}
-function linksHtml() {
-  const planets = planetLayout();
-  const links = planets.map(({ x, y, tint, live, i }) => {
-    const mx = (CX + x) / 2;
-    const my = (CY + y) / 2;
-    const dx = x - CX;
-    const dy = y - CY;
+function updateShow() {
+  const ps = planets();
+  const sats = satellites();
+  setHTML("show-sub", `${state.reels.filter(isLive).length} LIVE · ${ps.length} BRANDS · ${state.reels.length} REELS`);
+  setHTML("show-fav", `<span class="fav" style="animation:none"><span class="fav-mark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><span><b>FavStash <i style="color:var(--mint)">${state.connection === "signed-in" ? "Connected" : state.demo ? "Demo" : "Not connected"}</i></b><small>${state.reels.filter(isScheduled).length} scheduled</small></span></span>`);
+  setHTML("show-links", ps.map(({ x, y, c, live }, i) => {
     const bend = i % 2 ? .22 : -.22;
-    const d = `M${CX} ${CY} Q${(mx - dy * bend).toFixed(1)} ${(my + dx * bend).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    return `<path d="${d}" fill="none" stroke="${tint}" stroke-opacity="${live ? .35 : .18}" stroke-width="${live ? 2 : 1.5}"/>${live
-      ? `<path class="flow" d="${d}" fill="none" stroke="${tint}" stroke-width="2" stroke-dasharray="6 22" style="--dur:${(1.5 + i * .3).toFixed(1)}s;filter:drop-shadow(0 0 4px ${tint})"/>` : ""}`;
-  }).join("");
-  const beams = satelliteLayout().filter(({ reel }) => isWorking(reel)).map(({ x, y }, k) =>
-    `<path class="flow" d="M${CX} ${CY} L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#c4b5fd" stroke-width="1.6" stroke-dasharray="3 9" style="--dur:${(.9 + k * .1).toFixed(1)}s;filter:drop-shadow(0 0 5px #a78bfa)"/>`).join("");
-  return links + beams;
-}
-function planetsHtml() {
-  const planets = planetLayout();
-  if (!planets.length) return '<text x="420" y="430" text-anchor="middle" fill="#8f98b3" style="font-family:var(--mono)" font-size="12">No brands yet. Your agent adds them to the workspace studio.json.</text>';
-  return planets.map(({ brand, x, y, tint, live, reels, done }) => {
+    const d = `M420 320 Q${((420 + x) / 2 - (y - 320) * bend).toFixed(1)} ${((320 + y) / 2 + (x - 420) * bend).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${live ? .35 : .16}" stroke-width="${live ? 2 : 1.5}"/>${live ? `<path class="flow" d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="6 22" style="--dur:${(1.5 + i * .3).toFixed(1)}s;filter:drop-shadow(0 0 4px ${c})"/>` : ""}`;
+  }).join("") + sats.filter(({ reel }) => isLive(reel) && isWorking(reel)).map(({ x, y }, k) =>
+    `<path class="flow" d="M420 320 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#c9b8ff" stroke-width="1.6" stroke-dasharray="3 9" style="--dur:${(.9 + k * .1).toFixed(1)}s;filter:drop-shadow(0 0 5px #a78bfa)"/>`).join(""));
+  setHTML("show-planets", ps.map(({ brand, x, y, c, live, reels, done }) => {
     const top = y < CY - 180;
-    const labelX = top ? x + 52 : x;
-    const labelY = top ? y - 6 : y + 62;
+    const lx = top ? x + 52 : x;
+    const ly = top ? y - 6 : y + 62;
     const anchor = top ? "start" : "middle";
-    const ring = reels.length ? `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#1c2236" stroke-width="3"/><circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${tint}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(done * 251.3).toFixed(1)} 251.3" transform="rotate(-90 ${x} ${y})" style="filter:drop-shadow(0 0 6px ${tint});transition:stroke-dasharray .8s ease"/>` : "";
-    const inner = live ? `${Math.round(done * 100)}%` : reels.length ? "DONE" : "IDLE";
-    return `<circle cx="${x}" cy="${y}" r="34" fill="#0d0f1f" stroke="${tint}" stroke-opacity=".45" stroke-width="1.5"/>${ring}
-      <text x="${x}" y="${y + 5}" text-anchor="middle" fill="${tint}" style="font-family:var(--mono)" font-size="${live ? 14 : 11}" font-weight="600">${inner}</text>
-      <text x="${labelX}" y="${labelY}" text-anchor="${anchor}" fill="#e8ebf5" style="font-family:var(--display)" font-size="13" font-weight="600">${escape(brand.name)}</text>
-      <text x="${labelX}" y="${labelY + 15}" text-anchor="${anchor}" fill="#a9b1cc" style="font-family:var(--mono)" font-size="10">${live} LIVE · ${reels.length} ${reels.length === 1 ? "REEL" : "REELS"}</text>`;
-  }).join("");
-}
-function nodesHtml() {
-  const planets = planetLayout().map(({ brand, x, y, tint }) => {
+    return `<circle cx="${x}" cy="${y}" r="34" fill="#0d0f1f" stroke="${c}" stroke-opacity=".45" stroke-width="1.5"/>
+      <circle cx="${x}" cy="${y}" r="40" fill="none" stroke="#1c2236" stroke-width="3"/><circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(done * 251.3).toFixed(1)} 251.3" transform="rotate(-90 ${x} ${y})" style="filter:drop-shadow(0 0 6px ${c});transition:stroke-dasharray .8s"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" fill="${c}" style="font:600 14px var(--mono)">${live ? `${Math.round(done * 100)}%` : "IDLE"}</text>
+      <text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#eceef8" style="font:600 13px var(--display)">${escape(brand.name)}</text>
+      <text x="${lx}" y="${ly + 15}" text-anchor="${anchor}" fill="#9aa3bf" style="font:10px var(--mono)">${live} LIVE · ${reels.length} REELS</text>`;
+  }).join(""));
+  setHTML("show-nodes", ps.map(({ brand, x, y }) => {
     const p = toPct(x, y);
-    return `<a class="planet" href="${brandLink(brand.id)}" style="--x:${p.left}%;--y:${p.top}%;--c:${tint}" aria-label="Open ${escape(brand.name)}"></a>`;
-  }).join("");
-  const sats = satelliteLayout().map(({ reel, x, y }) => {
+    return `<a class="planet-link" href="#/library" data-act="brand-go" data-id="${escape(brand.id)}" style="--x:${p.left}%;--y:${p.top}%" aria-label="${escape(brand.name)} in the library"></a>`;
+  }).join("") + sats.map(({ reel, x, y }) => {
     const p = toPct(x, y);
-    const { c, g } = tone(reel);
-    return `<a class="reel-sat ${pingKey === reel.key ? "ping" : ""}" href="${reelLink(reel)}" style="--x:${p.left}%;--y:${p.top}%;--c:${c};--g:${g};--w:${pct(score(reel))}" aria-label="${escape(reel.title)}, ${human[reel.stage]}">
-      <span class="frame">${poster(reel)}${isWorking(reel) ? '<span class="scan"></span>' : ""}</span><span class="mini"><i></i></span><span class="chip">${escape(chip(reel))}</span></a>`;
-  }).join("");
-  const more = state.brands.length > 6 ? `<span class="map-live" style="top:auto;bottom:14px">+${state.brands.length - 6} MORE BRANDS</span>` : "";
-  return planets + sats + more;
+    const c = tint(reel);
+    return `<a class="sat" href="#/reel/${reel.key}" style="--x:${p.left}%;--y:${p.top}%;--c:${c};--g:${c}88" aria-label="${escape(reel.title)}">${frame(reel, { tag: false, scan: isLive(reel) && isWorking(reel) })}<span class="chip2">${escape(label(reel))}</span></a>`;
+  }).join(""));
+  const s = state.system;
+  setHTML("show-gauges", s?.memory && s?.disk ? [gauge("CPU", `${s.cpu ?? 0}%`, (s.cpu ?? 0) / 100, "#a78bfa"),
+    gauge("MEMORY", pct(1 - s.memory.available / s.memory.total), 1 - s.memory.available / s.memory.total, "#6d8bff"),
+    gauge("DISK FREE", bytes(s.disk.available).replace(" ", ""), 1 - s.disk.available / s.disk.total, state.diskFloor && s.disk.available < state.diskFloor * 1e9 ? "#f5b454" : "#2dd4bf")].join("") : "");
+  const usage = state.usage ? Object.values(state.usage).reduce((sum, row) => ({ output: sum.output + (row?.output ?? 0), cached: sum.cached + (row?.cached ?? 0) }), { output: 0, cached: 0 }) : null;
+  setHTML("show-usage", usage ? `TOKENS 24H · ${number(usage.output)} OUT · ${number(usage.cached)} CACHED` : "AGENT FEED");
+  const feed = state.reels.flatMap(reel => (reel.activity ?? []).map(item => ({ ...item, reel }))).sort((a, b) => stamp(b.t) - stamp(a.t)).slice(0, 4);
+  setHTML("show-ticker", feed.map(({ reel, note, event }) => `<li><b>${escape(agentName(reel).toLowerCase())}</b> ${escape(reel.title)} · ${escape(note ?? event)}</li>`).join(""));
 }
-function missionMap() {
-  const live = state.reels.filter(isWorking).length;
-  return `<section class="map" aria-label="Live map of brands and reels"><div class="map-stage">
-    <svg class="sky" viewBox="0 0 840 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Agent core in the middle, reels in orbit and brands as planets">
-      ${skyHtml()}<g id="map-links" data-live>${linksHtml()}</g>${coreHtml()}<g id="map-planets" data-live>${planetsHtml()}</g></svg>
-    <div class="map-label"><strong>CONTENT MISSION CONTROL</strong><span id="map-sub" data-live>${state.brands.length} BRANDS IN ORBIT · ${live} ${live === 1 ? "REEL" : "REELS"} IN FLIGHT</span></div>
-    <div class="map-live">● ${state.demo ? "DEMO WORKSPACE" : "READING YOUR FOLDER"}</div>
-    <div class="map-legend"><span><i style="--c:#a78bfa"></i>AGENT WORKING</span><span><i style="--c:#c4b5fd"></i>IN REVIEW</span><span><i style="--c:#eceef4"></i>READY</span><span><i style="--c:#9db4ff"></i>SCHEDULED</span><span><i class="ring"></i>BRAND PROGRESS</span></div>
-    <div id="map-nodes" data-live>${nodesHtml()}</div>
-    <div class="fx" id="fx"></div></div></section>`;
-}
-
-function events(reels) {
-  return reels.flatMap(reel => (reel.activity ?? []).map(item => ({ ...item, reel })))
-    .sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
-}
-function feedHtml(reels = state.reels, limit = 7) {
-  const items = events(reels);
-  if (!items.length) return '<p class="panel-note">Listening for your agents. Lines appear as they write progress.</p>';
-  const [latest, ...rest] = items;
-  return `<div class="typing"><span style="color:#6e7795">now</span><span><span style="color:#c4b5fd">${agentName(latest.reel)}</span> <span>${escape(latest.note ?? latest.event)}</span><span class="caret"></span></span></div>
-    <ol class="feed">${rest.slice(0, limit - 1).map(({ t, event, note, reel }) => `<li><time>${time(t)}</time><span><a href="${reelLink(reel)}">${escape(reel.id ?? reel.title)}</a> · ${escape(note ?? event)}</span></li>`).join("")}</ol>`;
-}
-function readyHtml() {
-  const ready = state.reels.filter(reel => reel.stage === "ready" && !isScheduled(reel) && !isPosted(reel));
-  const next = state.reels.filter(isScheduled).sort((a, b) => Date.parse(a.favstash?.scheduledFor ?? 0) - Date.parse(b.favstash?.scheduledFor ?? 0))[0];
-  const head = `<div class="panel-head"><h2>Ready to post</h2><span class="hud" style="color:#9db4ff">${ready.length ? `1 OF ${ready.length}` : "FAVSTASH"}</span></div>`;
-  if (!ready.length) {
-    return `${head}<p class="panel-note">Nothing waiting. Finished reels land here with a Schedule button.</p>${next ? `<p class="panel-note" style="margin-top:8px">Next on your calendar: <a href="${reelLink(next)}" style="color:#cfe0ff">${escape(next.title)}</a></p>` : ""}`;
-  }
-  const reel = ready[0];
-  return `${head}<div class="ready-card">${poster(reel)}<div><strong>${escape(reel.title)}</strong>
-    <div class="bubble">${agentName(reel) === "agent" ? "Your agent" : agentName(reel) === "codex" ? "Codex" : "Claude"}: schedule it on your FavStash calendar? After it posts, I'll check its analytics and suggest what to make next.</div></div></div>
-    <div class="actions"><button class="btn fav" data-action="schedule" data-reel="${reel.key}">Schedule with FavStash</button><button class="btn" data-action="preview" data-reel="${reel.key}">Preview</button><button class="btn quiet" data-action="later">Later</button></div>`;
-}
-function usageHtml() {
-  const head = '<div class="panel-head"><h2>Agent usage · 24 h</h2><span class="hud">LOCAL LOGS</span></div>';
-  if (state.demo) return `${head}<p class="panel-note">In your own workspace this reads Claude Code and Codex session logs on this computer. Nothing is sent anywhere.</p>`;
-  if (!state.usage) return `${head}<p class="panel-note">Reading local session logs…</p>`;
-  const rows = Object.entries({ "claude-code": "CLAUDE CODE", codex: "CODEX" }).map(([id, name]) => [name, state.usage[id]]);
-  const cached = rows.reduce((sum, [, row]) => sum + (row?.cached ?? 0), 0);
-  const output = rows.reduce((sum, [, row]) => sum + (row?.output ?? 0), 0);
-  const replies = rows.reduce((sum, [, row]) => sum + (row?.replies ?? 0), 0);
-  return `${head}<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span class="big-number">${number(cached)}</span><span class="hud">CACHE READS</span></div>
-    <div class="usage-grid"><div><b>${number(output)}</b><span>OUTPUT</span></div><div><b>${number(replies)}</b><span>REPLIES</span></div><div><b>${rows.filter(([, row]) => row).length}</b><span>AGENTS</span></div></div>
-    <div style="margin-top:10px">${rows.map(([name, row]) => `<div class="agent-line"><span>${name}</span><span style="color:#a9b1cc">${row ? `${number(row.output)} out · ${number(row.replies)} replies` : "no sessions"}</span></div>`).join("")}</div>`;
-}
-function queueHtml() {
-  const q = state.queue;
-  const renders = state.reels.filter(reel => reel.stage === "render");
-  const waiting = q?.waiting ?? 0;
-  const head = `<div class="panel-head"><h2>Render queue · one heavy job at a time</h2><span class="hud" style="color:${waiting ? "#fcd9a0" : "#8f98b3"}">${waiting ? `${waiting} WAITING` : "CLEAR"}</span></div>`;
-  const running = q?.running
-    ? `<span class="run-chip"><span class="dot live" style="color:#a78bfa"></span>RENDERING ${escape(q.running)}</span>`
-    : renders.map(reel => `<a class="run-chip" href="${reelLink(reel)}"><span class="dot live" style="color:#a78bfa"></span>RENDERING ${escape(reel.id ?? reel.title)} · ${pct(reel.progress)}</a>`).join("");
-  const paused = q?.paused ? `<span class="pause-chip">${q.paused} PAUSED</span>` : "";
-  const blocks = Array.from({ length: Math.min(waiting, 24) }, (_, i) => `<span class="wait-block" style="--a:${Math.max(.06, .35 - i * .018).toFixed(2)}"></span>`).join("");
-  const body = running || paused || blocks ? `<div class="queue-line">${running}${paused}${blocks}${waiting > 24 ? `<span class="hud">+${waiting - 24}</span>` : ""}</div>` : '<p class="panel-note">No renders running.</p>';
-  return head + body;
-}
-function brandChipsHtml() {
-  if (!state.brands.length) return '<p class="panel-note">Ask your agent to set up Studio and add your brands.</p>';
-  return state.brands.map((brand, i) => {
-    const reels = state.reels.filter(reel => reel.brand === brand.id);
-    return `<a class="brand-chip" href="${brandLink(brand.id)}" style="--c:${color(brand, i)}"><i></i>${escape(brand.name)} · ${reels.filter(isActive).length}/${reels.length}</a>`;
-  }).join("");
-}
-function reelCardsHtml(reels) {
-  if (!reels.length) return '<p class="empty">New reels appear here as soon as your agent writes their studio.json.</p>';
-  return `<div class="reel-grid">${reels.map(reel => {
-    const { c, g } = tone(reel);
-    const brand = brandOf(reel.brand);
-    return `<a class="reel-card" href="${reelLink(reel)}" style="--c:${c};--g:${g};--w:${pct(score(reel))}">
-      <span class="frame">${poster(reel)}${isWorking(reel) ? '<span class="scan"></span>' : ""}<span class="chip">${escape(chip(reel))}</span></span>
-      <span class="mini"><i></i></span><strong>${escape(reel.title)}</strong><small>${escape(brand?.name ?? "Unsorted")}</small></a>`;
-  }).join("")}</div>`;
-}
-function bayHtml() {
-  const sorted = [...state.reels].sort((a, b) => Date.parse(b.updatedAt ?? 0) - Date.parse(a.updatedAt ?? 0));
-  const list = showingAll ? sorted : sorted.slice(0, 12);
-  return `<div class="section-head"><h2>ALL REELS · ${state.reels.length}</h2>${state.reels.length > 12 ? `<button class="btn quiet" data-action="all">${showingAll ? "Show recent" : "Show all"} ${icon("arrow")}</button>` : ""}</div>${reelCardsHtml(list)}`;
-}
-
-function missionPage() {
-  return `${levels("mission")}
-    ${state.problems ? `<p class="notice">${state.problems} studio.json ${state.problems === 1 ? "file" : "files"} couldn't be read. Studio keeps the last valid version.</p>` : ""}
-    <section class="totals" id="totals" data-live aria-label="Totals">${totalsHtml()}</section>
-    <div class="deck">
-      <div class="stack">
-        <section class="panel" aria-label="System"><div class="panel-head"><h2>System</h2><span class="tag">● LIVE</span></div><div class="gauges" id="gauges" data-live>${gaugesHtml()}</div></section>
-        <section class="panel" aria-label="Pipeline"><div class="panel-head"><h2>Pipeline</h2><span class="hud">${state.projects.length} PROJECTS</span></div><div class="ladder" id="ladder" data-live>${ladderHtml()}</div></section>
-      </div>
-      ${missionMap()}
-      <div class="stack">
-        <section class="panel" aria-label="Agent feed"><div class="panel-head"><h2>Agent feed</h2><span class="tag">● STREAMING</span></div><div id="feed" data-live>${feedHtml()}</div></section>
-        <section class="panel fav-panel" aria-label="Ready to post" id="ready" data-live>${readyHtml()}</section>
-        <section class="panel" aria-label="Agent usage" id="usage" data-live>${usageHtml()}</section>
-      </div>
-    </div>
-    <div class="dock">
-      <section class="panel" aria-label="Render queue" id="queue" data-live>${queueHtml()}</section>
-      <section class="panel" aria-label="Brands"><div class="panel-head"><h2>Brands</h2><a class="hud" href="#/storage" style="color:#9db4ff">STORAGE →</a></div><div class="brand-chips" id="brand-chips" data-live>${brandChipsHtml()}</div></section>
-    </div>
-    <section id="bay" data-live aria-label="All reels">${bayHtml()}</section>`;
-}
-
-/* ---------- Brand ---------- */
-const moonAngles = [80, 200, 320, 140, 20, 260];
-function moonLayout(projects, selected) {
-  return projects.slice(0, 6).map((project, i) => {
-    const angle = moonAngles[i] * Math.PI / 180;
-    const x = 420 + 320 * Math.cos(angle);
-    const y = 225 + 150 * Math.sin(angle);
-    const reels = state.reels.filter(reel => reel.project === project.id);
-    return { project, x, y, reels, done: average(reels.filter(reel => !isPosted(reel))), live: reels.filter(isActive).length, on: selected?.key === project.key };
-  });
-}
-function moonsHtml(brand, projects, selected, tint) {
-  return moonLayout(projects, selected).map(({ project, x, y, reels, done, live, on }) => {
-    const r = on ? 40 : 30;
-    const arcR = r + 6;
-    const c = 2 * Math.PI * arcR;
-    const finished = reels.length && reels.every(reel => isPosted(reel) || isScheduled(reel));
-    const arcTint = finished ? "#eceef4" : tint;
-    return `${on ? `<path class="flow" d="M420 225 Q${((420 + x) / 2 + 30).toFixed(0)} ${((225 + y) / 2 + 40).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)}" fill="none" stroke="${tint}" stroke-width="2" stroke-dasharray="6 22" style="--dur:1.4s;filter:drop-shadow(0 0 5px ${tint})"/>`
-      : `<path d="M420 225 L${x.toFixed(0)} ${y.toFixed(0)}" stroke="#5b6385" stroke-opacity=".45"/>`}
-      ${on ? `<circle cx="${x}" cy="${y}" r="${r + 16}" fill="none" stroke="${tint}" stroke-opacity=".3" stroke-dasharray="3 5"/>` : ""}
-      <circle cx="${x}" cy="${y}" r="${r}" fill="#100e22" stroke="${tint}" stroke-opacity=".45" stroke-width="1.5"/>
-      <circle cx="${x}" cy="${y}" r="${arcR}" fill="none" stroke="#1c2236" stroke-width="${on ? 4 : 3}"/>
-      <circle cx="${x}" cy="${y}" r="${arcR}" fill="none" stroke="${arcTint}" stroke-width="${on ? 4 : 3}" stroke-linecap="round" stroke-dasharray="${((finished ? 1 : done) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${x} ${y})" style="filter:drop-shadow(0 0 6px ${arcTint})"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#e4dcff" style="font-family:var(--mono)" font-size="${on ? 16 : 12}" font-weight="600">${finished ? "DONE" : `${Math.round(done * 100)}%`}</text>
-      <text x="${x}" y="${y + r + 26}" text-anchor="middle" fill="#e8ebf5" style="font-family:var(--display)" font-size="${on ? 15 : 13}" font-weight="600">${escape(project.title)}</text>
-      <text x="${x}" y="${y + r + 41}" text-anchor="middle" fill="${on ? "#c4b5fd" : "#a9b1cc"}" style="font-family:var(--mono)" font-size="10">${reels.length} REELS · ${live ? `${live} LIVE` : escape(project.status ?? "").toUpperCase()}</text>`;
-  }).join("");
-}
-function brandPage(id, projectKey) {
-  const brand = brandOf(id);
-  if (!brand) return missingPage();
-  const i = state.brands.indexOf(brand);
-  const tint = color(brand, i);
-  const projects = state.projects.filter(project => project.brand === brand.id);
-  const selected = projectKey ? projects.find(project => project.key === projectKey) : projects.find(project => state.reels.some(reel => reel.project === project.id && isActive(reel))) ?? projects[0];
-  const reels = state.reels.filter(reel => reel.brand === brand.id);
-  const shown = selected ? reels.filter(reel => reel.project === selected.id) : reels;
-  const face = reels.find(reel => reel.poster);
-  const channels = brand.favstash?.channels ?? [];
-  const nodes = moonLayout(projects, selected).map(({ project, x, y, on }) => {
-    const p = { left: (x / W * 100).toFixed(2), top: (y / 470 * 100).toFixed(2) };
-    return `<a class="moon" href="${brandLink(brand.id)}/${project.key}" style="--x:${p.left}%;--y:${p.top}%;--s:${on ? 11 : 8}%" aria-label="Open project ${escape(project.title)}"></a>`;
-  }).join("");
-  return `${levels("brand", { brand, project: projectKey ? selected : null })}
-    <section class="brand-head" style="--c:${tint}">${face ? `<img class="orb" src="${posterUrl(face, face.poster)}" alt="">` : '<span class="orb"></span>'}
-      <div><h1>${escape(brand.name)}</h1><p>${channels.length ? `${channels.map(escape).join(" · ")} through FavStash` : "No FavStash channels listed yet"}</p></div>
-      <div class="stats" id="brand-stats" data-live>${[["PROJECTS", projects.length], ["REELS", reels.length], ["LIVE NOW", reels.filter(isActive).length], ["READY", reels.filter(reel => reel.stage === "ready" && !isScheduled(reel)).length], ["POSTED", reels.filter(isPosted).length]]
-        .map(([labelText, total]) => `<div><b ${labelText === "LIVE NOW" ? 'style="color:#e4dcff;text-shadow:0 0 18px rgba(167,139,250,.6)"' : ""}>${total}</b><span>${labelText}</span></div>`).join("")}</div></section>
-    <div class="brand-deck">
-      <div class="stack"><span class="hud">PROJECTS</span><div class="stack" id="project-list" data-live>${projects.length ? projects.map(project => {
-        const own = state.reels.filter(reel => reel.project === project.id);
-        const done = average(own.filter(reel => !isPosted(reel)));
-        const finished = own.length && own.every(reel => isPosted(reel) || isScheduled(reel));
-        const on = selected?.key === project.key;
-        return `<a class="project ${on ? "on" : ""}" href="${brandLink(brand.id)}/${project.key}" style="--c:${finished ? "#eceef4" : tint}"><div><strong>${escape(project.title)}</strong><em>${finished ? "POSTED" : `${Math.round(done * 100)}%`}</em></div>
-          <span class="bar"><i style="--w:${finished ? 100 : Math.round(done * 100)}%;--tint:${finished ? "#eceef4" : tint}"></i></span><small>${own.length} REELS · ${own.filter(isActive).length} LIVE · ${escape(project.status ?? "").toUpperCase()}</small></a>`;
-      }).join("") : '<p class="panel-note">Your agent groups reels into projects as it works.</p>'}</div>
-        <button class="btn" data-action="copy-project" data-brand="${escape(brand.id)}" style="border-style:dashed;color:#c4b5fd">+ Ask your agent for a new project</button></div>
-      <section class="map" aria-label="${escape(brand.name)} projects"><div class="map-stage wide">
-        <svg class="sky" viewBox="0 0 840 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escape(brand.name)} in the middle with its projects in orbit">
-          ${skyHtml(470, 225)}<ellipse cx="420" cy="225" rx="320" ry="150" fill="none" stroke="#2a3360" stroke-dasharray="2 7"/><ellipse cx="420" cy="225" rx="200" ry="92" fill="none" stroke="#1c2340"/>
-          <circle class="breathe" cx="420" cy="225" r="110" fill="url(#core-glow)" style="--dur:2.8s"/>
-          <g class="spin" style="--dur:30s;transform-origin:420px 225px"><circle cx="420" cy="225" r="72" fill="none" stroke="${tint}" stroke-width="1.5" stroke-dasharray="4 6"/></g>
-          <g id="moons" data-live>${moonsHtml(brand, projects, selected, tint)}</g></svg>
-        ${face ? `<img src="${posterUrl(face, face.poster)}" alt="" style="position:absolute;left:50%;top:47.9%;width:13.3%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;object-fit:cover;object-position:50% 58%;border:2px solid ${tint};box-shadow:0 0 30px ${tint}">`
-          : `<span style="position:absolute;left:50%;top:47.9%;width:13.3%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6,${tint} 45%,#0006);box-shadow:0 0 30px ${tint}"></span>`}
-        <div class="map-label"><strong>${escape(brand.name.toUpperCase())} SYSTEM</strong><span>PROJECTS ORBIT THE BRAND · RING = PROGRESS</span></div>
-        <div id="moon-nodes" data-live>${nodes}</div><div class="fx" id="fx"></div></div></section>
-      <div class="stack">
-        <section class="panel fav-panel"><div class="panel-head"><h2>On FavStash</h2><span class="hud" style="color:${state.connection === "signed-in" ? "#8fe0b5" : "#fcd9a0"}">${state.connection === "signed-in" ? "● CONNECTED" : state.demo ? "DEMO" : "● NOT CONNECTED"}</span></div>
-          ${channels.length ? channels.map(channel => `<div class="agent-line"><span>${escape(channel)}</span><span style="color:#8fe0b5">linked</span></div>`).join("") : '<p class="panel-note">Add this brand\'s channels to the workspace studio.json so your agent schedules to the right accounts.</p>'}
-          <div class="actions"><button class="btn fav" data-action="copy-analytics" data-brand="${escape(brand.id)}">Ask your agent to check analytics</button></div></section>
-        <section class="panel"><div class="panel-head"><h2>Brand rules</h2><span class="hud">studio.json</span></div>
-          <p class="panel-note">${brand.rules ? `Agents read <span class="mono" style="color:#c9d0e6">${escape(brand.rules)}</span> before each edit for this brand.` : "No rules file yet. Point the brand's rules at a Markdown file with its voice, look and posting habits."}</p></section>
-      </div>
-    </div>
-    <section id="brand-bay" data-live aria-label="Reels"><div class="section-head"><h2>${selected ? escape(selected.title.toUpperCase()) : "ALL REELS"} · ${shown.length} ${shown.length === 1 ? "REEL" : "REELS"}</h2><span class="hud">OPEN A REEL FOR FILES AND VERSIONS</span></div>${reelCardsHtml(shown)}</section>`;
-}
-
-/* ---------- Reel ---------- */
-function reelPage(id) {
-  const reel = state.reels.find(item => item.key === id);
-  if (!reel) return missingPage();
-  const brand = brandOf(reel.brand);
-  const project = projectOf(reel.project);
-  const { c, g } = tone(reel);
-  const file = reel.final ?? reel.versions?.at(-1)?.file;
-  const publication = isPosted(reel) ? "posted" : isScheduled(reel) ? "scheduled" : "not-scheduled";
-  const manifest = { ...reel };
-  for (const key of ["activity", "key", "directory", "files", "usage"]) delete manifest[key];
-  const at = index(reel.stage);
-  const steps = ladderStages.map((name, i) => {
-    const cls = i < at ? "done" : i === at ? "now" : "";
-    const tag = i < at ? "DONE" : i === at ? (["edit", "render"].includes(name) ? `NOW · ${pct(reel.progress)}` : "NOW") : "NEXT";
-    return `<li class="${cls}">${tag}<b>${human[name]}</b></li>`;
-  }).join("");
-  const keep = new Set(reel.storage?.keep ?? []);
-  const clear = new Set(reel.storage?.clearable ?? []);
-  return `${levels("reel", { brand, project, reel })}
-    <div class="reel-title"><div><h1>${escape(reel.title)}</h1><p>${escape(brand?.name ?? "Unsorted")}${project ? ` · ${escape(project.title)}` : ""} · ${escape(reel.format ?? "reel")} · ${escape(reel.agent?.app ?? "no agent yet")}</p></div>
-      <span class="run-chip" style="--c:${c};border-color:${c}">${escape(chip(reel))}</span></div>
-    <ol class="stepper" id="stepper" data-live aria-label="Stages">${steps}</ol>
-    <div class="reel-deck" style="--c:${c};--g:${g}">
-      <div class="stack">
-        <div class="hero-frame" id="hero" data-live>${poster(reel)}${isWorking(reel) ? '<span class="scan"></span>' : ""}
-          ${file ? `<button class="play" data-action="preview" data-reel="${reel.key}" aria-label="Preview reel">${icon("play")}</button>` : ""}
-          <div class="state">${escape(human[reel.stage])} · ${pct(reel.progress)}<span class="bar" style="margin-top:6px"><i style="--w:${pct(reel.progress)}"></i></span></div></div>
-        <section class="panel"><div class="panel-head"><h2>Versions</h2><span class="hud">${(reel.versions ?? []).length}</span></div><div class="versions" id="versions" data-live>${(reel.versions ?? []).length
-          ? [...reel.versions].reverse().map((version, k) => `<button class="version" data-action="preview" data-reel="${reel.key}" data-version="${reel.versions.length - 1 - k}"><b>v${String(reel.versions.length - k).padStart(2, "0")}</b><span>${escape(version.note ?? version.file)}</span>${icon("play")}</button>`).join("")
-          : '<p class="panel-note">Exports appear here as your agent adds them.</p>'}</div></section>
-      </div>
-      <div class="stack center">
-        <section class="panel" id="progress" data-live><div class="panel-head"><h2>${escape(human[reel.stage])}</h2><span class="hud">${escape(agentName(reel).toUpperCase())}</span></div>
-          <div class="progress-big">${pct(reel.progress)}</div><span class="bar" style="margin:8px 0 10px"><i style="--w:${pct(reel.progress)}"></i></span>
-          ${reel.note ? `<p class="panel-note mono">${escape(reel.note)}</p>` : ""}</section>
-        <section class="panel"><div class="panel-head"><h2>Activity</h2><span class="hud">studio.log.ndjson</span></div><div id="reel-feed" data-live>${feedHtml([reel], 10)}</div></section>
-        <section class="panel"><details class="manifest"><summary>STUDIO.JSON · THE ONLY FILE STUDIO NEEDS</summary><pre id="manifest" data-live>${escape(JSON.stringify(manifest, null, 2))}</pre></details></section>
-      </div>
-      <div class="stack">
-        <section class="panel fav-panel" id="post" data-live><div class="panel-head"><h2>Post it</h2><span class="hud" style="color:#9db4ff">${{ "not-scheduled": "NOT SCHEDULED", scheduled: "SCHEDULED", posted: "POSTED" }[publication]}</span></div>
-          ${reel.favstash?.scheduledFor ? `<p class="panel-note">On your calendar for ${escape(new Date(reel.favstash.scheduledFor).toLocaleString())}</p>` : ""}
-          ${publication === "not-scheduled" ? `<p class="panel-note">${reel.stage === "ready" ? "Approved and ready. Your agent asks for a slot on your FavStash calendar and checks analytics after it posts." : "When you approve a final, your agent asks for a slot on your FavStash calendar and checks analytics after it posts."}</p>` : ""}
-          ${(reel.favstash?.postIds ?? []).length ? `<ul class="files">${reel.favstash.postIds.map(postId => `<li>${escape(postId)}</li>`).join("")}</ul>` : ""}
-          ${reel.stage === "ready" && publication === "not-scheduled" && file ? `<div class="actions"><button class="btn fav" data-action="schedule" data-reel="${reel.key}">Schedule with FavStash</button><button class="btn" data-action="preview" data-reel="${reel.key}">Preview</button><button class="btn quiet" data-action="later">Later</button></div>` : ""}</section>
-        <section class="panel"><div class="panel-head"><h2>Declared files</h2><span class="hud">${reel.files.length}</span></div><ul class="files" id="files" data-live>${reel.files.length
-          ? reel.files.map(path => `<li class="${keep.has(path) ? "keep" : clear.has(path) ? "clear" : ""}">${escape(path)}${keep.has(path) ? "<em>KEEP</em>" : clear.has(path) ? "<em>CLEARABLE</em>" : ""}</li>`).join("")
-          : '<li class="clear">Nothing declared yet. Everything else here belongs to the agent.</li>'}</ul></section>
-        <section class="panel" id="reel-usage" data-live><div class="panel-head"><h2>Agent usage</h2><span class="hud">24 H</span></div>${reel.usage
-          ? `<div class="usage-grid"><div><b>${number(reel.usage.output)}</b><span>OUTPUT</span></div><div><b>${number(reel.usage.cached)}</b><span>CACHED</span></div><div><b>${number(reel.usage.replies)}</b><span>REPLIES</span></div></div>`
-          : '<p class="panel-note">No matching local session in the last 24 hours.</p>'}</section>
-      </div>
-    </div>`;
-}
-
-/* ---------- Storage ---------- */
-function storagePage() {
-  if (storage === null && !loadingStorage) loadStorage();
-  const rows = Array.isArray(storage) ? storage : [];
-  const disk = state.system?.disk;
-  const declaredTotal = rows.reduce((sum, row) => sum + row.bytes, 0);
-  const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
-  const totals = new Map();
-  for (const row of rows) totals.set(row.brand ?? "unsorted", (totals.get(row.brand ?? "unsorted") ?? 0) + row.bytes);
-  const max = Math.max(1, ...totals.values());
-  const used = disk ? disk.total - disk.available : 0;
-  const share = value => disk ? `${Math.max(.5, value / disk.total * 100).toFixed(2)}%` : "0%";
-  const low = disk && state.diskFloor && disk.available < state.diskFloor * 1e9;
-  return `${levels("storage")}
-    <div class="reel-title"><div><h1>Storage</h1><p>What your agents have declared, and what could be cleared once posts are live.</p></div>
-      <button class="btn violet" data-action="refresh-storage">Run dry scan</button></div>
-    <section class="panel"><div class="panel-head"><h2>This disk</h2><span class="hud" style="color:${low ? "#fcd9a0" : "#a1f0c9"}">${disk ? `${bytes(disk.available)} FREE${low ? " · BELOW FLOOR" : ""}` : "—"}</span></div>
-      <div class="disk-bar"><i style="width:${share(declaredTotal)};background:#a78bfa"></i><i style="width:${share(Math.max(0, used - declaredTotal))};background:#3a3f4f"></i><i style="width:${disk ? share(disk.available) : "0%"};background:${low ? "#f5b454" : "#2dd4bf"}"></i></div>
-      <div class="legend"><span><i style="--c:#a78bfa"></i>Declared by studio.json · ${bytes(declaredTotal)}</span><span><i style="--c:#3a3f4f"></i>Everything else · ${bytes(Math.max(0, used - declaredTotal))}</span><span><i style="--c:${low ? "#f5b454" : "#2dd4bf"}"></i>Free · ${bytes(disk?.available)}</span></div></section>
-    <div class="two">
-      <section class="panel"><div class="panel-head"><h2>By brand</h2><span class="hud">FROM studio.json</span></div>${[...totals].map(([id, total]) =>
-        `<div class="brand-bar"><div><span>${escape(brandOf(id)?.name ?? "Unsorted")}</span><b>${bytes(total)}</b></div><span class="bar"><i style="--w:${(total / max * 100).toFixed(1)}%;--tint:${brandColor(id)}"></i></span></div>`).join("") || '<p class="panel-note">No declared storage yet.</p>'}</section>
-      <section class="panel fav-panel"><div class="panel-head"><h2>Safe to free</h2><span class="hud" style="color:#9db4ff">DRY RUN</span></div>
-        <div class="big-number" style="color:#cfe0ff;text-shadow:0 0 20px rgba(109,139,255,.5)">${bytes(eligible)}</div>
-        <p class="panel-note" style="margin-top:6px">Only paths a reel marks as clearable, and only once FavStash shows the post is live. Studio never deletes in this version; ask your agent to clear them.</p></section>
-    </div>
-    <section class="panel" style="margin-top:16px"><div class="panel-head"><h2>Declared folders and files</h2><span class="hud">${rows.length}</span></div>${storage === "error" ? '<p class="panel-note">Couldn\'t read storage.</p>' : storage === null ? '<p class="panel-note">Measuring declared files…</p>'
-      : rows.map(row => `<div class="storage-row"><span><a href="#/reel/${row.reel}" style="color:#c4b5fd">${escape(row.title)}</a> <small>${escape(row.path)}</small></span><b>${bytes(row.bytes)}${row.eligible ? ` · ${bytes(row.eligible)} clearable` : ""}</b></div>`).join("") || '<p class="panel-note">No declared files yet.</p>'}</section>`;
-}
-
-/* ---------- Guide ---------- */
-function guidePage() {
-  const steps = [
-    ["01", "Ask your agent", "Tell Claude Code or Codex what to make. It uses the editing skills and your brand's rules.", '"Make 3 reels from yesterday\'s stream"', "#a78bfa"],
-    ["02", "Brand, project, reel", "Agents create whatever files they need. Each brand, project and reel adds one small studio.json that tells Studio what to show, keep and clear.", "studio.json · brand | project | reel", "#a78bfa"],
-    ["03", "Watch it here", "Studio runs on this computer. Your agent can open it in its own browser to show progress and previews instead of building a new page each time.", `http://localhost:${location.port || 4800}`, "#a78bfa"],
-    ["04", "Review and approve", "Compare versions and approve the final. Your notes go straight back to the agent.", "studio select exports/final.mp4", "#a78bfa"],
-    ["05", "Schedule with FavStash", "When a reel is ready, your agent asks for a slot on your FavStash calendar and posts only after you say yes.", "publish-and-analyze skill", "#6d8bff"],
-    ["06", "Learn and free space", "Your agent checks each post's analytics through FavStash, suggests what to make next and clears working files once it's live.", "storage.clearable in studio.json", "#a1f0c9"],
-  ];
-  return `${levels("guide")}
-    <div class="guide-hero"><span class="hud" style="color:#a1f0c9">● 100% LOCAL</span><h1>Your agent edits. Studio shows it. FavStash posts it.</h1>
-      <p>Everything runs on your computer with the Claude or ChatGPT plan you already pay for. Nothing leaves your machine until you schedule it.</p>
-      <div class="actions"><button class="btn violet" data-action="copy-setup">Copy the setup prompt</button><a class="btn" href="#/">Back to mission control</a></div></div>
-    <section class="loop" aria-label="The loop">
-      <div class="zone local"><span class="hud" style="color:#c4b5fd">YOUR COMPUTER</span><div class="nodes">
-        <div class="node"><strong>You</strong><small>"make 3 reels"</small></div><span class="link-line"></span>
-        <div class="node hot"><strong>Claude Code or Codex</strong><small>your existing plan</small></div><span class="link-line"></span>
-        <div class="node"><strong>Brand › project › reel</strong><small>your videos folder</small></div><span class="link-line"></span>
-        <div class="node hot"><strong>FavStash Studio</strong><small>localhost</small></div></div></div>
-      <div class="zone fav"><span class="hud" style="color:#9db4ff">FAVSTASH</span><div class="fav-grid"><div><strong>Calendar</strong><small>picks the slot</small></div><div><strong>Posting</strong><small>IG, TikTok, YouTube, LinkedIn</small></div><div><strong>Analytics</strong><small>back to your agent</small></div></div>
-        <p class="panel-note" style="margin-top:10px">Only the finished video goes up, and only after you say yes.</p></div>
-    </section>
-    <section class="steps">${steps.map(([n, title, body, code, tint]) => `<div class="step" style="--c:${tint}66;--t:${tint}"><em>${n}</em><strong>${title}</strong><p>${body}</p><code>${escape(code)}</code></div>`).join("")}</section>`;
-}
-
-const missingPage = () => `${levels("missing")}<div class="reel-title"><div><h1>This view is unavailable</h1><p>The item may have moved or its studio.json has changed.</p></div><a class="btn" href="#/">Back to mission control</a></div>`;
-
-/* ---------- Paint ---------- */
-function paint(html) {
-  const { page, id, extra } = route();
-  const key = `${page}:${id ?? ""}:${extra ?? ""}`;
-  if (content.dataset.page === key) {
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    for (const next of template.content.querySelectorAll("[data-live]")) {
-      const now = document.getElementById(next.id);
-      if (now && now.innerHTML !== next.innerHTML) now.innerHTML = next.innerHTML;
-    }
-    return;
-  }
-  content.dataset.page = key;
-  content.innerHTML = html;
-}
-function render() {
-  if (!state) return;
-  renderChrome();
-  const { page, id, extra } = route();
-  paint(page === "mission" ? missionPage() : page === "brand" ? brandPage(id, extra) : page === "reel" ? reelPage(id)
-    : page === "storage" ? storagePage() : page === "guide" ? guidePage() : missingPage());
-}
-
-/* ---------- Live changes ---------- */
-function celebrate(event) {
+function fx(kind, reel, title) {
   const layer = document.getElementById("fx");
-  const words = event.kind === "project" ? ["NEW PROJECT", event.title] : event.kind === "reel" ? ["NEW REEL", event.title] : [human[event.reel.stage].toUpperCase(), event.title];
-  const brand = brandOf(event.brand);
-  if (!layer || route().page !== "mission") {
-    showToast(`${words[0]} · ${words[1]}${brand ? ` · ${brand.name}` : ""}`);
-    return;
-  }
-  const target = planetPos(event.brand) ?? { left: 50, top: 12, tint: "#6d8bff" };
-  let origin = { left: 50, top: 50 };
-  if (event.kind === "stage") {
-    const sat = satelliteLayout().find(item => item.reel.key === event.reel.key);
-    if (sat) origin = toPct(sat.x, sat.y);
-  }
+  if (!layer) return;
+  const p = planets().find(item => item.brand.id === reel?.brand);
+  const target = p ? toPct(p.x, p.y) : { left: 50, top: 12 };
+  const sat = satellites().find(item => item.reel.key === reel?.key);
+  const origin = kind === "stage" && sat ? toPct(sat.x, sat.y) : { left: 50, top: 50 };
   const wrap = document.createElement("div");
-  wrap.style.cssText = `--cx:${origin.left}%;--cy:${origin.top}%;--tx:${target.left}%;--ty:${target.top}%;--tc:${target.tint}`;
-  wrap.innerHTML = `<span class="ripple"></span><span class="ripple late"></span><span class="flash"></span>${event.kind === "stage" ? "" : '<span class="comet"></span><span class="land"></span>'}
-    <div class="bulletin"><b>● ${escape(words[0])}</b><span>${escape(words[1])}</span>${brand ? `<em>→ ${escape(brand.name)}</em>` : ""}</div>`;
+  wrap.style.cssText = `--cx:${origin.left}%;--cy:${origin.top}%;--tx:${target.left}%;--ty:${target.top}%;--tc:${p?.c ?? "#6d8bff"}`;
+  wrap.innerHTML = `<span class="ripple"></span><span class="ripple late"></span>${kind === "stage" ? "" : '<span class="comet"></span><span class="land"></span>'}
+    <div class="bulletin"><b>● ${escape(title)}</b><span>${escape(reel?.title ?? "")}</span>${p ? `<em>→ ${escape(p.brand.name)}</em>` : ""}</div>`;
   layer.append(wrap);
   setTimeout(() => wrap.remove(), 3500);
 }
 
+/* ---------- Drawer ---------- */
+function prompts(reel) {
+  const file = reel.directory ? `${reel.directory}/studio.json` : reel.title;
+  return {
+    schedule: state.demo ? "Show me how the publish-and-analyze skill would schedule this demo reel. Dry run only: no upload, draft or schedule."
+      : `Use the publish-and-analyze skill to schedule "${reel.title}" on FavStash (${file}). Show me the export, caption, account, platform and time before scheduling, and check its analytics through FavStash after it posts.`,
+    approve: `I approve the latest cut of "${reel.title}" (${file}). Mark it ready, then ask me when to schedule it on FavStash.`,
+    changes: `Changes for "${reel.title}" (${file}):\n- `,
+    analytics: `Use FavStash to check how "${reel.title}" performed: views, watch time and comments. Then suggest what to make next.`,
+    adopt: `Bring this folder into FavStash Studio without moving, renaming or deleting anything: ${reel.directory}. Write a studio.json (kind: reel${reel.brand ? `, brand: ${reel.brand}` : ""}) that points at its poster and final export, and list what can be cleared after it posts.`,
+  };
+}
+function playerHTML(reel, file) {
+  const poster = still(reel);
+  if (file) return `<video controls playsinline preload="metadata" ${poster ? `poster="${poster}"` : ""} src="${media(reel, file)}"></video>`;
+  return poster ? `<img src="${poster}" alt="">` : `<div class="frame" style="width:200px"><span class="ph">${icon(ICONS.reel)}</span></div>`;
+}
+const closeButton = `<button class="close" data-act="close" aria-label="Close">${icon(ICONS.close)}</button>`;
+function reelDrawer(reel) {
+  const ready = reel.stage === "ready" && !isScheduled(reel) && !isPosted(reel);
+  const acts = reel.readOnly
+    ? `<button class="btn primary" data-act="adopt" data-key="${reel.key}">Bring into Studio</button><button class="btn" data-act="path" data-key="${reel.key}">${icon(ICONS.copy)}Copy folder path</button>`
+    : ready ? `<button class="btn fav" data-act="schedule" data-key="${reel.key}">Schedule with FavStash</button><button class="btn" data-act="changes" data-key="${reel.key}">Ask for changes</button>`
+      : reel.stage === "review" ? `<button class="btn primary" data-act="approve" data-key="${reel.key}">Looks good</button><button class="btn" data-act="changes" data-key="${reel.key}">Ask for changes</button>`
+        : isScheduled(reel) || isPosted(reel) ? `<button class="btn fav" data-act="analytics" data-key="${reel.key}">How did it do?</button>`
+          : `<button class="btn" data-act="changes" data-key="${reel.key}">Add a note for the agent</button>`;
+  const versions = reel.versions ?? [];
+  const manifest = Object.fromEntries(Object.entries(reel).filter(([key]) => !["activity", "key", "directory", "files", "usage"].includes(key)));
+  return `<div class="drawer-head"><div><h2 id="drawer-title">${escape(reel.title)}</h2><p>${where(reel)} · ${escape(agentName(reel))} · ${ago(reel.updatedAt)}</p></div>${closeButton}</div>
+    <div class="player" id="player">${playerHTML(reel, reel.final)}</div>
+    ${reel.readOnly ? `<p class="view-banner">An existing folder from <b>${escape(reel.source)}</b>. Studio only reads it: nothing here is moved or changed.</p>` : ""}
+    <div class="panel"><h3>${escape(DOING[reel.stage])}</h3>${TRACK.includes(reel.stage) ? track(reel) : ""}
+      ${reel.note ? `<p class="status" style="margin-top:10px"><span class="txt">${escape(reel.note)}</span>${isLive(reel) ? '<i class="caret"></i>' : ""}</p>` : ""}
+      <div class="acts" style="margin-top:12px">${acts}</div></div>
+    ${versions.length ? `<div class="panel versions"><h3>Versions</h3>${[...versions].reverse().map((version, k) => `<button data-act="play" data-key="${reel.key}" data-file="${escape(version.file)}"><b>v${String(versions.length - k).padStart(2, "0")}</b><span>${escape(version.note ?? version.file)}</span>${icon(ICONS.play)}</button>`).join("")}</div>` : ""}
+    ${reel.activity?.length ? `<div class="panel"><h3>What the agent did</h3><ul class="feed">${[...reel.activity].reverse().slice(0, 12).map(item => `<li><time>${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(stamp(item.t)))}</time><span>${escape(item.note ?? item.event)}</span></li>`).join("")}</ul></div>` : ""}
+    ${reel.readOnly ? "" : `<div class="panel"><h3>Files Studio knows about</h3>${reel.files?.length ? `<ul class="files">${reel.files.map(file => `<li><span>${escape(file)}</span><em>${(reel.storage?.keep ?? []).includes(file) ? "KEEP" : (reel.storage?.clearable ?? []).includes(file) ? "CLEARABLE" : ""}</em></li>`).join("")}</ul>` : '<p class="note">None declared yet. Everything else in the folder belongs to the agent.</p>'}
+      <details style="margin-top:10px"><summary>studio.json</summary><pre class="json">${escape(JSON.stringify(manifest, null, 2))}</pre></details></div>`}`;
+}
+function storageDrawer() {
+  if (storage === null) {
+    storage = "loading";
+    fetch("/api/storage").then(r => r.json()).then(rows => { storage = rows; renderDrawer(true); }).catch(() => { storage = "error"; renderDrawer(true); });
+  }
+  const rows = Array.isArray(storage) ? storage : [];
+  const disk = state.system?.disk;
+  const declared = rows.reduce((sum, row) => sum + row.bytes, 0);
+  const clear = rows.reduce((sum, row) => sum + row.eligible, 0);
+  const byBrand = new Map();
+  for (const row of rows) byBrand.set(row.brand ?? "unsorted", (byBrand.get(row.brand ?? "unsorted") ?? 0) + row.bytes);
+  const max = Math.max(1, ...byBrand.values());
+  const cleanup = "Free space in my FavStash Studio workspace: list the clearable paths of posted reels with their sizes, then move them to the Trash after I confirm.";
+  return `<div class="drawer-head"><div><h2 id="drawer-title">Storage</h2><p>What your agents have declared, and what could be cleared once posts are live.</p></div>${closeButton}</div>
+    <div class="panel"><h3>This computer</h3><div class="big">${bytes(disk?.available)} free</div><p class="note">${disk ? `of ${bytes(disk.total)}` : ""}${state.diskFloor ? ` · renders want at least ${state.diskFloor} GB free` : ""}</p></div>
+    <div class="panel"><h3>Safe to clear after posting</h3><div class="big" style="color:var(--fav-hi)">${storage === "loading" ? "…" : bytes(clear)}</div>
+      <p class="note">Only paths a reel marks as clearable, and only once FavStash shows the post is live. Studio never deletes anything itself; your agent does it after you confirm.</p>
+      <div class="acts" style="margin-top:10px"><button class="btn" data-act="copy" data-text="${escape(cleanup)}">${icon(ICONS.copy)}Copy cleanup prompt</button></div></div>
+    <div class="panel bars"><h3>Declared by brand · ${bytes(declared)}</h3>${[...byBrand].map(([id, total]) => `<div class="b" style="--c:${colorOf(id)}"><span>${escape(brandOf(id)?.name ?? "Unsorted")}</span><b class="mono">${bytes(total)}</b><span class="track2"><i style="--w:${(total / max * 100).toFixed(1)}%"></i></span></div>`).join("") || '<p class="note">Nothing declared yet.</p>'}</div>
+    ${state.library?.length ? '<p class="note">Read-only library folders are never counted or cleared.</p>' : ""}`;
+}
+function favDrawer() {
+  const connected = state.connection === "signed-in";
+  const connect = "Connect FavStash for FavStash Studio: follow skills/4-publish-and-learn/publish-and-analyze/references/favstash-connection.md, sign me in, and confirm with one read-only call.";
+  const ready = state.reels.filter(reel => reel.stage === "ready" && !isScheduled(reel) && !isPosted(reel)).length;
+  return `<div class="drawer-head"><div><h2 id="drawer-title">FavStash</h2><p>${connected ? "Connected on this computer." : state.demo ? "Demo mode: nothing is scheduled for real." : "Not connected yet."}</p></div>${closeButton}</div>
+    <div class="panel"><h3>What it adds</h3><p class="note" style="margin:0">Your agent makes the video here. FavStash puts it on your calendar, posts it to Instagram, TikTok, YouTube and LinkedIn, and brings the analytics back so your agent knows what to make next. Nothing is posted without your yes.</p></div>
+    <div class="panel"><h3>Right now</h3><p class="note" style="margin:0">${state.reels.filter(isScheduled).length} scheduled · ${state.reels.filter(isPosted).length} posted · ${ready} ready to schedule</p></div>
+    ${connected ? "" : `<div class="panel"><h3>Connect</h3><p class="note" style="margin:0 0 10px">Paste this into Claude Code or Codex. You finish the sign-in in your browser.</p><div class="acts"><button class="btn fav" data-act="copy" data-text="${escape(connect)}">${icon(ICONS.copy)}Copy connect prompt</button></div></div>`}`;
+}
+function helpDrawer() {
+  return `<div class="drawer-head"><div><h2 id="drawer-title">How it works</h2><p>Everything runs on this computer.</p></div>${closeButton}</div>
+    <div class="panel"><h3>1 · Your agent edits</h3><p class="note" style="margin:0">Claude Code or Codex uses the editing skills on the plan you already pay for. Each reel gets one small studio.json; the agent can make any other files it likes.</p></div>
+    <div class="panel"><h3>2 · Studio shows it</h3><p class="note" style="margin:0">This page reads those files live: what's being made, what needs you and what's done. Your agent can open it in its own browser to show you a cut.</p></div>
+    <div class="panel"><h3>3 · FavStash posts it</h3><p class="note" style="margin:0">When you approve a reel, your agent asks for a slot on your FavStash calendar and later checks how it did.</p></div>
+    <div class="panel"><h3>Commands</h3><pre class="json">npm run studio -- open
+npm run studio -- library ~/Videos/edits --brand mybrand
+npm run studio -- brand mybrand --name "My brand" --match "keyword"
+npm run studio -- demo</pre></div>`;
+}
+function renderDrawer(force = false) {
+  const { page, id } = route();
+  const open = ["reel", "storage", "favstash", "help"].includes(page);
+  drawer.hidden = !open;
+  scrim.hidden = !open;
+  if (!open) {
+    drawerKey = null;
+    return;
+  }
+  const key = `${page}:${id ?? ""}`;
+  const reel = page === "reel" ? state.reels.find(item => item.key === id) : null;
+  const html = page === "reel" ? (reel ? reelDrawer(reel) : `<div class="drawer-head"><div><h2 id="drawer-title">Loading…</h2></div>${closeButton}</div>`)
+    : page === "storage" ? storageDrawer() : page === "favstash" ? favDrawer() : helpDrawer();
+  if (key !== drawerKey || force || (reel && !drawer.querySelector("#player"))) {
+    drawerKey = key;
+    drawer.innerHTML = html;
+    drawer.scrollTop = 0;
+    drawer.querySelector(".close")?.focus({ preventScroll: true });
+    return;
+  }
+  // Same drawer: refresh the panels but never restart a playing video.
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  [...t.content.children].forEach((node, i) => {
+    const current = drawer.children[i];
+    if (!current || node.id === "player" || current.id === "player") return;
+    if (current.outerHTML !== node.outerHTML) current.replaceWith(node.cloneNode(true));
+  });
+}
+
+/* ---------- Routing ---------- */
+function route() {
+  const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
+  return { page: page || "now", id: id ? decodeURIComponent(id) : null };
+}
+function render() {
+  if (!state) return;
+  const { page } = route();
+  if (["now", "library", "show"].includes(page)) base = page;
+  if (mounted !== base) {
+    content.innerHTML = base === "library" ? libraryView() : base === "show" ? showView() : nowView();
+    mounted = base;
+  }
+  if (base === "now") updateNow();
+  if (base === "library") updateLibrary();
+  if (base === "show") updateShow();
+  chrome();
+  renderDrawer();
+}
+
+/* ---------- Live events ---------- */
+function toast(reel, title, line) {
+  const el = document.createElement(reel ? "a" : "div");
+  el.className = `toast${reel ? "" : " plain"}`;
+  if (reel) el.href = `#/reel/${reel.key}`;
+  el.innerHTML = `${reel ? frame(reel, { tag: false }) : ""}<span><b>${escape(title)}</b><small>${escape(line)}</small></span>`;
+  toasts.prepend(el);
+  while (toasts.children.length > 3) toasts.lastElementChild.remove();
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 400); }, 4800);
+}
 function accept(next) {
   const before = state;
-  let event = null;
-  if (before) {
-    const oldReels = new Map(before.reels.map(reel => [reel.key, reel]));
-    const oldProjects = new Set(before.projects.map(project => project.key));
-    const newProject = next.projects.find(project => !oldProjects.has(project.key));
-    const newReel = next.reels.find(reel => !oldReels.has(reel.key));
-    const staged = next.reels.find(reel => oldReels.has(reel.key) && oldReels.get(reel.key).stage !== reel.stage);
-    const moved = next.reels.find(reel => oldReels.has(reel.key) && oldReels.get(reel.key).progress !== reel.progress);
-    if (newProject) event = { kind: "project", brand: newProject.brand, title: newProject.title };
-    else if (newReel) event = { kind: "reel", brand: newReel.brand, title: newReel.title, reel: newReel };
-    else if (staged) event = { kind: "stage", brand: staged.brand, title: staged.title, reel: staged };
-    else if (moved) event = { kind: "progress", reel: moved };
-  }
-  pingKey = event?.reel?.key ?? null;
   state = next;
   render();
-  if (event && event.kind !== "progress") celebrate(event);
-}
-
-async function loadStorage() {
-  loadingStorage = true;
-  try {
-    const response = await fetch("/api/storage");
-    if (!response.ok) throw new Error("Unable to scan");
-    storage = await response.json();
-  } catch {
-    storage = "error";
-  } finally {
-    loadingStorage = false;
-    if (route().page === "storage") {
-      content.dataset.page = "";
-      render();
-    }
+  if (!before) return;
+  const old = new Map(before.reels.map(reel => [reel.key, reel]));
+  const fresh = next.reels.filter(reel => !old.has(reel.key));
+  if (fresh.length > 3) {
+    toast(null, `${fresh.length} reels added to your library`, "Read from your folders. Nothing in them was changed.");
+    return;
+  }
+  for (const reel of fresh) {
+    toast(reel, `${agentName(reel)} started a reel`, reel.title);
+    if (base === "show") fx("new", reel, "NEW REEL");
+  }
+  for (const reel of next.reels) {
+    const was = old.get(reel.key);
+    if (!was || was.stage === reel.stage) continue;
+    toast(reel, reel.stage === "ready" ? "Ready to post" : reel.stage === "review" ? "A cut is ready for you" : DOING[reel.stage], reel.title);
+    if (base === "show") fx("stage", reel, (SHORT[reel.stage] ?? reel.stage).toUpperCase());
   }
 }
 
-function modal(title, body) {
-  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-heading">${escape(title)}</h2><button class="btn quiet" data-action="close" aria-label="Close">${icon("cross")}</button></div>${body}`;
-  if (!dialog.open) dialog.showModal();
-}
-async function copy(text) {
+/* ---------- Actions ---------- */
+async function copy(text, message = "Paste it into Claude Code or Codex.") {
   try {
     await navigator.clipboard.writeText(text);
-    showToast("Copied. Paste it into your Claude Code or Codex chat.");
+    toast(null, "Copied", message);
   } catch {
-    modal("Copy into your agent", `<textarea id="handoff" readonly>${escape(text)}</textarea>`);
-    dialog.querySelector("textarea").select();
+    ask("Copy this into your agent", "", text);
   }
 }
-function handoff(title, intro, prompt, label) {
-  modal(title, `<p>${escape(intro)}</p><textarea id="handoff" readonly>${escape(prompt)}</textarea><div class="actions"><button class="btn fav" data-action="copy-handoff">${escape(label)}</button></div>`);
+function ask(title, intro, text, button = "Copy") {
+  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-heading">${escape(title)}</h2><button class="close" data-act="dclose" aria-label="Close">${icon(ICONS.close)}</button></div>
+    ${intro ? `<p>${escape(intro)}</p>` : ""}<textarea id="prompt" aria-label="Prompt">${escape(text)}</textarea><div class="acts" style="margin-top:12px"><button class="btn primary" data-act="dcopy">${icon(ICONS.copy)}${escape(button)}</button></div>`;
+  if (!dialog.open) dialog.showModal();
+  const area = dialog.querySelector("textarea");
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
 }
-
 document.addEventListener("click", event => {
-  const button = event.target.closest("[data-action]");
-  if (!button) return;
-  const action = button.dataset.action;
-  const reel = state?.reels.find(item => item.key === (button.dataset.reel ?? route().id));
-  const brand = brandOf(button.dataset.brand);
-  if (action === "all") {
-    showingAll = !showingAll;
-    render();
+  const el = event.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  const reel = state?.reels.find(item => item.key === el.dataset.key);
+  const text = reel ? prompts(reel) : {};
+  if (act === "close") location.hash = `#/${base}`;
+  if (act === "copy") copy(el.dataset.text);
+  if (act === "schedule" && reel) ask("Schedule with FavStash", "Send this in your Claude Code or Codex chat. Your agent shows you everything before it schedules.", text.schedule, "Copy scheduling prompt");
+  if (act === "approve" && reel) copy(text.approve, "Paste it into your agent chat to mark the cut ready.");
+  if (act === "changes" && reel) ask("Ask for changes", "Write what to change, then paste it into your agent chat.", text.changes, "Copy notes");
+  if (act === "analytics" && reel) copy(text.analytics);
+  if (act === "adopt" && reel) ask("Bring this folder into Studio", "Your agent writes a studio.json next to the files. Nothing is moved or renamed.", text.adopt, "Copy prompt");
+  if (act === "path" && reel) copy(reel.directory, "Folder path copied.");
+  if (act === "play" && reel) {
+    const player = document.getElementById("player");
+    player.innerHTML = playerHTML(reel, el.dataset.file);
+    player.querySelector("video")?.play().catch(() => {});
+    drawer.querySelectorAll('[data-act="play"]').forEach(button => button.setAttribute("aria-pressed", String(button === el)));
   }
-  if (action === "refresh-storage" && !loadingStorage) {
-    storage = null;
-    content.dataset.page = "";
-    render();
-  }
-  if (action === "copy-setup") copy(SETUP_PROMPT);
-  if (action === "close") dialog.close();
-  if (action === "later") showToast("It stays ready in mission control.");
-  if (action === "preview" && reel) {
-    const file = button.dataset.version !== undefined ? reel.versions?.[Number(button.dataset.version)]?.file : reel.final ?? reel.versions?.at(-1)?.file;
-    if (file) modal(reel.title, `<video controls autoplay playsinline src="${posterUrl(reel, file)}"></video>`);
-  }
-  if (action === "schedule" && reel) {
-    const prompt = state.demo
-      ? "Show me how the publish-and-analyze skill would prepare a schedule for this demo reel. Use a dry run with no upload, draft or schedule."
-      : `Use the publish-and-analyze skill to prepare a FavStash schedule for the reel "${reel.title}". Reel manifest: ${reel.directory}/studio.json. Show me the chosen export, proposed caption, account, platform, and date/time for confirmation before scheduling. After it posts, check its analytics through FavStash.`;
-    handoff("Schedule with FavStash", "Send this in your Claude Code or Codex chat. Your agent shows you everything before it schedules.", prompt, "Copy scheduling prompt");
-  }
-  if (action === "copy-analytics" && brand) {
-    handoff("Check analytics", "Send this in your Claude Code or Codex chat.", `Use FavStash to check how ${brand.name}'s recent posts performed. Compare hooks and watch time, then suggest the next three reels for this brand.`, "Copy analytics prompt");
-  }
-  if (action === "copy-project" && brand) {
-    handoff("New project", "Send this in your Claude Code or Codex chat and describe what you want.", `Start a new FavStash Studio project for ${brand.name}: write its studio.json (kind: project, brand: ${brand.id}), then plan the reels with me.`, "Copy project prompt");
-  }
-  if (action === "copy-handoff") copy(dialog.querySelector("textarea").value);
+  if (act === "status") { statusFilter = el.dataset.id; updateLibrary(); }
+  if (act === "brand") { brandFilter = el.dataset.id; updateLibrary(); }
+  if (act === "brand-go") { brandFilter = el.dataset.id; statusFilter = "all"; }
+  if (act === "dcopy") { copy(dialog.querySelector("textarea").value); dialog.close(); }
+  if (act === "dclose") dialog.close();
 });
-dialog.addEventListener("close", () => { dialog.innerHTML = ""; });
+document.addEventListener("input", event => {
+  if (event.target.id === "q") { query = event.target.value; updateLibrary(); }
+});
+scrim.addEventListener("click", () => { location.hash = `#/${base}`; });
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || dialog.open) return;
+  if (!drawer.hidden) location.hash = `#/${base}`;
+  else if (base === "show") location.hash = "#/now";
+});
 window.addEventListener("hashchange", () => {
   if (dialog.open) dialog.close();
-  if (location.hash === "#content") return;
-  content.dataset.page = "";
   render();
-  document.querySelector("h1")?.setAttribute("tabindex", "-1");
-  window.scrollTo(0, 0);
 });
+
 const stream = new EventSource("/events");
-const streamStatus = document.querySelector("#stream-status");
-const streamLight = document.querySelector("#stream-light");
-stream.addEventListener("studio", event => {
-  accept(JSON.parse(event.data));
-  streamStatus.textContent = "LIVE ON THIS DEVICE";
-  streamLight.classList.add("up");
-});
+stream.addEventListener("studio", event => accept(JSON.parse(event.data)));
 stream.onerror = () => {
-  streamStatus.textContent = "RECONNECTING";
-  streamLight.classList.remove("up");
-  if (!state) content.innerHTML = '<p class="loading">WAITING FOR THE LOCAL STUDIO SERVER…</p>';
+  if (!state) content.innerHTML = '<p class="loading">Waiting for the studio server on this computer…</p>';
 };

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { isWithin, LOG, MANIFEST, validate, VERSION } from "./contract.mjs";
+import { matchBrand } from "./library.mjs";
 
 export const hub = workspace => path.join(workspace, ".favstash-studio");
 export const manifestAt = directory => path.join(directory, MANIFEST);
@@ -59,7 +60,7 @@ async function visit(root, action, seen, survey, depth, onFault) {
   if (depth === 0) return;
   for (const entry of entries) {
     if (!entry.isDirectory() || ignored.has(entry.name)) continue;
-    if (survey && internal.has(entry.name)) continue;
+    if (internal.has(entry.name)) continue;
     await visit(path.join(canonical, entry.name), action, seen, survey, depth - 1, onFault);
   }
 }
@@ -100,15 +101,14 @@ function nearest(records, directory, kind) {
   return undefined;
 }
 
-async function surveyFolder(directory, entries) {
+async function surveyFolder(directory, entries, brands = []) {
   const names = new Set(entries.map(entry => entry.name));
   const slug = path.basename(directory);
   const hasEdit = names.has("edit.json") || names.has("exports") || names.has("hf");
   const name = slug.toLowerCase();
   if (!hasEdit) return null;
   const parent = path.basename(path.dirname(directory)).toLowerCase();
-  const brandMatch = [name, parent].find(value => /agiguy|favstash|sketricgen/.test(value));
-  const brand = brandMatch?.match(/agiguy|favstash|sketricgen/)?.[0];
+  const brand = matchBrand(`${name} ${parent}`, brands);
   let stage = names.has("exports") ? "review" : names.has("hf") || names.has("work") ? "edit" : "brief";
   const scheduling = await safeFile(directory, path.join("reports", "publishing", "scheduled.json"));
   if (scheduling?.info.isFile()) {
@@ -179,7 +179,7 @@ export async function scan(workspace, {
         const data = cache.get(file);
         if (data && data.kind !== "workspace") records.set(directory, { data, directory, key: keyFor(directory) });
       } else if (survey) {
-        const candidate = await surveyFolder(directory, entries);
+        const candidate = await surveyFolder(directory, entries, settings.brands);
         if (candidate) unmanaged.push(candidate);
       }
     }, seen, survey || namesOnly, namesOnly ? 2 : Infinity, onFault);

@@ -10,6 +10,8 @@ import { declared, directories, hub, manifestAt, readSmall, readWorkspace, safeF
 const execute = promisify(execFile);
 const help = `FavStash Studio
   init [--name <name>]
+  library <folder> [--label <name>] [--brand <id>]   show an existing folder, read-only
+  brand <id> --name <name> [--match <words>]
   new <title> [--brand <id>] [--project <id>] [--agent <claude-code|codex> --session <id>]
   stage <stage> --edit <path> [--progress <0–1>] [--note <text>]
   log <event> --edit <path> [--note <text>]
@@ -20,7 +22,7 @@ const help = `FavStash Studio
   demo [--port <number>]
 
 Use --workspace <path> when running from the skills checkout.
-Scan and check are read-only. Demo uses a temporary synthetic workspace.
+Scan, check and library folders are read-only. Demo uses a temporary synthetic workspace.
 Stages: ${stages.join(", ")}`;
 
 const { values, positionals } = parseArgs({
@@ -30,6 +32,7 @@ const { values, positionals } = parseArgs({
     project: { type: "string" }, agent: { type: "string" }, session: { type: "string" }, edit: { type: "string" }, progress: { type: "string" },
     note: { type: "string" }, root: { type: "string", multiple: true }, port: { type: "string" },
     "names-only": { type: "boolean" }, sizes: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    label: { type: "string" }, match: { type: "string" }, color: { type: "string" },
   },
 });
 const [command, operand, extra] = positionals;
@@ -105,6 +108,28 @@ async function main() {
       if (error.code !== "EEXIST") throw error;
       await readWorkspace(workspace);
     }
+    return console.log(file);
+  }
+  if (command === "library" || command === "brand") {
+    // Both only edit Studio's own settings file; the folders they point at are never written.
+    const file = manifestAt(hub(workspace));
+    const settings = await readWorkspace(workspace);
+    if (command === "library") {
+      if (!operand) throw new Error("Give the folder to show, for example: library ~/Videos/old-edits");
+      const folder = await fs.realpath(path.resolve(operand));
+      if (!(await fs.stat(folder)).isDirectory()) throw new Error("That path is not a folder");
+      const entries = (settings.library ?? []).filter(item => path.resolve(workspace, item.path) !== folder);
+      settings.library = [...entries, { path: folder, label: values.label ?? path.basename(folder), ...(values.brand ? { brand: values.brand } : {}) }];
+    } else {
+      if (!operand || !values.name) throw new Error("Use: brand <id> --name <name> [--match \"word, other\"]");
+      const match = values.match?.split(",").map(word => word.trim().toLowerCase()).filter(Boolean);
+      const brand = { ...settings.brands.find(item => item.id === operand), id: operand, name: values.name };
+      if (match?.length) brand.match = match;
+      if (values.color) brand.color = values.color;
+      settings.brands = [...settings.brands.filter(item => item.id !== operand), brand];
+    }
+    await fs.mkdir(hub(workspace), { recursive: true });
+    await atomicManifest(file, settings);
     return console.log(file);
   }
   if (command === "new") {

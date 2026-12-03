@@ -43,6 +43,21 @@ Every file carries `"schema": "favstash-studio/0.1"`.
   before editing for that brand.
 - `queue.lockDir`: optional adapter for an existing render queue. `null` means the
   studio shows its own queue only.
+- `brands[].match`: optional words that place an existing folder under this brand
+  when one of them appears as a whole word in the folder's name. Without it, the
+  brand's `id` is the word.
+- `library`: optional folders of edits made before Studio, shown read-only. Studio
+  reads names, `README.md`, `edit.json`, `exports/`, `previews/` and
+  `reports/publishing/scheduled.json`, guesses brand, project and stage, and never
+  writes, moves or renames anything inside them. A missing poster is taken from the
+  final video into Studio's own cache. `brand` is the default for folders no brand
+  word matches, and `depth` (default 3) is how many folder levels it looks down.
+
+```json
+"library": [{ "path": "/Users/me/Videos/old-edits", "label": "Old edits", "brand": "me" }]
+```
+
+Add one without editing JSON: `npm run studio -- library <folder> --brand <id>`.
 
 ## Brand
 

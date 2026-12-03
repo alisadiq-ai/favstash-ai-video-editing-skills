@@ -48,6 +48,9 @@ test("scanner inherits brand and project, preserves last valid metadata, and lea
   await atomicManifest(manifestAt(brand), { schema: VERSION, kind: "brand", id: "art", name: "Art" });
   await atomicManifest(manifestAt(project), { schema: VERSION, kind: "project", id: "series", title: "Series", status: "active", updatedAt: time });
   await atomicManifest(manifestAt(edit), reel);
+  await fs.mkdir(hub(root));
+  await atomicManifest(manifestAt(hub(root)), { schema: VERSION, kind: "workspace", name: "Test", roots: ["."],
+    brands: [{ id: "favstash", name: "FavStash" }] });
   const cache = new Map();
   const first = await scan(root, { survey: true, cache });
   assert.equal(first.reels[0].brand, "art");
@@ -149,4 +152,30 @@ test("agent usage counts local session events once and omits messages", async co
   assert.deepEqual(result.byAgent["claude-code"], { output: 12, cached: 17, replies: 1 });
   assert.deepEqual(result.sessions["codex:codex-session"], { output: 3, cached: 4, replies: 1 });
   assert.equal(JSON.stringify(result).includes("private string"), false);
+});
+
+test("library shows old folders read-only with brand, project, poster and stage", async context => {
+  const { library } = await import("../studio/lib/library.mjs");
+  const root = await directory(context);
+  const batch = path.join(root, "26-11", "26-11-18-launch-batch");
+  const nested = path.join(batch, "d1-first-reel");
+  await fs.mkdir(path.join(nested, "exports"), { recursive: true });
+  await fs.mkdir(path.join(nested, "previews"), { recursive: true });
+  await fs.mkdir(path.join(batch, "reports", "publishing"), { recursive: true });
+  await fs.writeFile(path.join(batch, "edit.json"), '{"status":"working"}');
+  await fs.writeFile(path.join(nested, "exports", "final.mp4"), "video");
+  await fs.writeFile(path.join(nested, "previews", "poster.jpg"), "jpg");
+  await fs.writeFile(path.join(nested, "README.md"), "# Client ghosted my quote\n");
+  const before = JSON.stringify(await fs.readdir(nested, { recursive: true }));
+  const settings = { brands: [{ id: "guy", name: "Guy", match: ["launch"] }], library: [{ path: root, label: "Old edits" }] };
+  const found = await library(root, settings);
+  const reel = found.reels.find(item => item.directory === nested);
+  assert.equal(reel.readOnly, true);
+  assert.equal(reel.title, "Client ghosted my quote");
+  assert.equal(reel.brand, "guy");
+  assert.equal(reel.poster, "previews/poster.jpg");
+  assert.equal(reel.final, "exports/final.mp4");
+  assert.equal(found.projects.length, 1);
+  assert.equal(reel.project, found.projects[0].id);
+  assert.equal(JSON.stringify(await fs.readdir(nested, { recursive: true })), before);
 });

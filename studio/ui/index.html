@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>FavStash Studio · Mission Control</title>
+  <title>FavStash Studio</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -12,25 +12,26 @@
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header class="topbar">
-    <a class="wordmark" href="#/" aria-label="FavStash Studio home">
+    <a class="wordmark" href="#/now" aria-label="FavStash Studio, Now">
       <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
-      <span><strong>FAVSTASH STUDIO</strong><small id="workspace-label">LOCAL WORKSPACE</small></span>
+      <span><b>FavStash Studio</b><small id="where">On this computer</small></span>
     </a>
-    <nav class="topnav" aria-label="Studio">
-      <a href="#/" data-nav="mission">MISSION CONTROL</a>
-      <a href="#/storage" data-nav="storage">STORAGE</a>
-      <a href="#/guide" data-nav="guide">HOW IT WORKS</a>
+    <nav class="tabs" aria-label="Studio">
+      <a href="#/now" data-nav="now">Now</a>
+      <a href="#/library" data-nav="library">Library</a>
     </nav>
-    <span class="top-spacer"></span>
-    <div class="top-right" id="top-right"></div>
-    <a class="connection" href="#/guide" id="connection">
+    <span class="grow"></span>
+    <a class="pill" id="disk" href="#/storage" hidden></a>
+    <a class="pill" href="#/show" title="Full-screen view for filming"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Show mode</a>
+    <a class="fav" id="connection" href="#/favstash">
       <span class="fav-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
-      <span><b>FavStash <i>● Checking</i></b><small>Local connection</small></span>
+      <span><b>FavStash <i>Checking</i></b><small>Schedule and analytics</small></span>
     </a>
   </header>
-  <main id="content" tabindex="-1"><p class="loading">CONNECTING TO YOUR WORKSPACE…</p></main>
-  <footer class="footer"><span>FAVSTASH STUDIO · LOCAL</span><span><i id="stream-light"></i> <span id="stream-status">CONNECTING</span></span></footer>
-  <div class="toast" role="status" aria-live="polite" id="toast"></div>
+  <main id="content" tabindex="-1"><p class="loading">Connecting to your studio…</p></main>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Details" hidden></aside>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <dialog id="dialog" aria-labelledby="dialog-heading"></dialog>
 </body>
 </html>

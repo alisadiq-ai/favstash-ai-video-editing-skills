@@ -3,8 +3,11 @@ import fs from "node:fs/promises";
 import { createReadStream, watch } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import path from "node:path";
 import { declared, hub, safeFile, scan, storagePlan } from "../lib/workspace.mjs";
+import { library } from "../lib/library.mjs";
 import { cpuSampler, favstashStatus, renderQueue, system, usage } from "./telemetry.mjs";
 
 const staticRoot = fileURLToPath(new URL("../ui/", import.meta.url));
@@ -41,8 +44,8 @@ function byteRange(range, size) {
   return start <= end && end < size ? { start, end } : false;
 }
 
-async function media(req, res, studio, url) {
-  const reel = studio.reels.find(item => item.key === url.searchParams.get("reel"));
+async function media(req, res, studio, url, extra = []) {
+  const reel = [...studio.reels, ...extra].find(item => item.key === url.searchParams.get("reel"));
   const file = url.searchParams.get("file");
   const previews = reel && [reel.poster, reel.final, ...(reel.versions ?? []).map(version => version.file)];
   const type = file && mediaTypes.get(path.extname(file).toLowerCase());
@@ -64,6 +67,30 @@ async function media(req, res, studio, url) {
   await pipeline(createReadStream(asset.file, range ?? {}), res);
 }
 
+const run = promisify(execFile);
+let frameQueue = Promise.resolve();
+
+// One still per reel that has a video but no poster, written only to Studio's own cache.
+async function thumbnail(req, res, workspace, reels, url) {
+  const reel = reels.find(item => item.key === url.searchParams.get("reel"));
+  const video = reel?.final && await safeFile(reel.directory, reel.final);
+  if (!video?.info?.isFile()) return reply(res, 404, "text/plain", "No video", req.method);
+  const folder = path.join(hub(workspace), "cache", "frames");
+  const file = path.join(folder, `${reel.key}.jpg`);
+  const fresh = await fs.stat(file).then(info => info.mtimeMs >= video.info.mtimeMs).catch(() => false);
+  if (!fresh) {
+    const job = frameQueue.then(async () => {
+      await fs.mkdir(folder, { recursive: true });
+      await run("ffmpeg", ["-v", "error", "-ss", "0.8", "-i", video.file, "-frames:v", "1", "-vf", "scale=360:-2", "-y", file], { timeout: 15000 });
+    });
+    frameQueue = job.catch(() => {});
+    try { await job; } catch { return reply(res, 404, "text/plain", "No frame", req.method); }
+  }
+  res.writeHead(200, { ...headers, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" });
+  if (req.method === "HEAD") return res.end();
+  await pipeline(createReadStream(file), res);
+}
+
 export async function openStudio({ workspace, port = 4800, demo = false }) {
   const cache = new Map();
   const clients = new Set();
@@ -73,6 +100,8 @@ export async function openStudio({ workspace, port = 4800, demo = false }) {
   let agentUsage = null;
   let queue = null;
   let studio = await scan(workspace, { cache, withActivity: true });
+  let viewOnly = { reels: [], projects: [] };
+  let viewOnlyAt = 0;
   let body;
   let busy = false;
   let stopped = false;
@@ -85,7 +114,8 @@ export async function openStudio({ workspace, port = 4800, demo = false }) {
     const enriched = reels.map(reel => ({
       ...reel, files: declared(reel), usage: reel.agent ? agentUsage?.sessions[`${reel.agent.app}:${reel.agent.session}`] : null,
     }));
-    const next = json({ name: config.name, demo, brands, projects, reels: enriched, problems: faults.length,
+    const next = json({ name: config.name, demo, brands, projects: [...projects, ...viewOnly.projects], reels: [...enriched, ...viewOnly.reels],
+      library: (config.library ?? []).map(source => source.label ?? path.basename(source.path)), problems: faults.length,
       connection, system: measured, usage: agentUsage?.byAgent ?? null, queue, diskFloor: config.disk?.minFreeGB });
     if (body === next) return;
     body = next;
@@ -107,6 +137,10 @@ export async function openStudio({ workspace, port = 4800, demo = false }) {
     busy = true;
     try {
       studio = await scan(workspace, { cache, withActivity: true });
+      if ((studio.workspace.library ?? []).length && Date.now() - viewOnlyAt > 30000) {
+        viewOnlyAt = Date.now();
+        viewOnly = await library(workspace, studio.workspace).catch(() => viewOnly);
+      }
       if (Date.now() - telemetryAt > 5000) {
         telemetryAt = Date.now();
         [measured, queue] = await Promise.all([system(workspace, cpu), renderQueue(workspace, studio.workspace.queue?.lockDir)]);
@@ -145,7 +179,8 @@ export async function openStudio({ workspace, port = 4800, demo = false }) {
         const rows = await storagePlan(studio.reels);
         return reply(res, 200, "application/json", json(rows), req.method);
       }
-      if (url.pathname === "/media") return await media(req, res, studio, url);
+      if (url.pathname === "/media") return await media(req, res, studio, url, viewOnly.reels);
+      if (url.pathname === "/thumb") return await thumbnail(req, res, workspace, [...studio.reels, ...viewOnly.reels], url);
       if (staticRoutes.has(url.pathname)) {
         const [name, type] = staticRoutes.get(url.pathname);
         return reply(res, 200, type, await fs.readFile(path.join(staticRoot, name)), req.method);
