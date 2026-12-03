@@ -1,6 +1,6 @@
 # FavStash creator skills
 
-Sixteen skills in four stages of the short-form loop. For a user-requested
+Seventeen skills in four stages of the short-form loop. For a user-requested
 installation, follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md).
 
 | Stage | Skill | Use it to |
@@ -8,6 +8,7 @@ installation, follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md).
 | 1 · Research | [find-ideas](skills/1-research/find-ideas/SKILL.md) | Find proven references and choose the next idea |
 | 2 · Script | [write-script](skills/2-scripting/write-script/SKILL.md) | Write one or more hooks to test, one shared body and the editor brief |
 | 3 · Edit | [edit-video](skills/3-editing/edit-video/SKILL.md) | Cut, caption, sound, motion graphics, safe areas and review: the base for every edit |
+| 3 · Edit | [capture-style](skills/3-editing/capture-style/SKILL.md) | Turn reference videos (a reel, a few Shorts, a channel) into a named style `edit-video` can reuse |
 | 3 · Edit | [clip-stream](skills/3-editing/clip-stream/SKILL.md) | Find a long stream's or VOD's best moments and cut the kept ones into 9:16 clips for `edit-video` |
 | 3 · Style, on camera | [breakout-card](skills/3-styles-on-camera/breakout-card/SKILL.md), [paper-grid](skills/3-styles-on-camera/paper-grid/SKILL.md), [adaptive-glass](skills/3-styles-on-camera/adaptive-glass/SKILL.md), [text-over-footage](skills/3-styles-on-camera/text-over-footage/SKILL.md) | Add exactly one finished look to a reel with the creator or their footage |
 | 3 · Style, on camera | [motion-effects](skills/3-styles-on-camera/motion-effects/SKILL.md) | Add named motion effects (kinetic hook, gravity drop, orbit, vertigo, rewind and 28 more) to any edit |

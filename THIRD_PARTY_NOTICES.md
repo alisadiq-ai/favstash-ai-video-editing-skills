@@ -24,6 +24,8 @@ The adaptive glass CSS is an original implementation informed by the optical-lay
 
 Every sound in the pack is original synthesis from edit-video's sound definitions, covered by Apache-2.0; no recordings ship. edit-video makes each sound on first use.
 
+`capture-style`'s measuring script adapts shot detection, editing and colour-grade measures from [rea-video](https://github.com/JuneYaooo/rea-video) (Apache-2.0, Copyright 2026 JuneYaooo); its notice and the list of changes travel with the skill in its [`NOTICE.md`](skills/3-editing/capture-style/NOTICE.md). Its capture method and the keep / change / differences layout of a style are informed by [OpenMotion](https://github.com/nexu-io/openmotion) (Apache-2.0); no code or text from it is included.
+
 The `product-motion-ads` method is informed by [brag](https://github.com/latent-spaces/brag) (MIT); no text or code from it is included. Its preview image shows an ad an agent built with the skill from brag's MIT-licensed "Horse Tinder" example site, a fictional app; its artwork was drawn in code.
 
 The other style preview images in `assets/previews/` come from the maintainer's own reels, with the speaker replaced by a placeholder figure, and are included with his permission; they are not covered by the code license for reuse as stock footage.
