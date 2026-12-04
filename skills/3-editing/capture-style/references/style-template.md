@@ -36,9 +36,11 @@ The traits that make it recognisable, most important first.
 
 - <What frame 1 shows, when the first cut and first caption arrive, the opening sound.>
 
-## Framing
+## Framing and camera
 
-- <Shot size and face position, set-ups, slow push-ins, headroom.>
+- <Shot size and face position, set-ups, headroom.>
+- <Camera moves: share of shots that move, which moves (push, pan, orbit), how far and
+  how fast, and what triggers them.>
 
 ## Captions and text
 
@@ -56,7 +58,26 @@ The traits that make it recognisable, most important first.
 
 ## Sound
 
-- <Loudness target, music (energy, ducking, drops), what each sound effect follows.>
+- <Loudness target, music bed level under the voice, ducking and drops, hits per minute,
+  how loud they peak against the voice (hit_db), and what each sound effect follows.>
+
+## Cast and world
+
+<Character and animated styles only; delete for pure editing styles.>
+
+- **Whose.** <the owner's own cast, rebuilt with their OK on <date> | a new cast in the
+  same kind of look>.
+- **<Character>.** <silhouette, proportions, palette hex, material, face system,
+  expressions, lip sync, motion>. Sheet: `cast/<character>.jpg`.
+- **<Set>.** <layout, story props, light, lens, depth of field>.
+- **Source.** <the owner's files | rebuilt with <skill> | generated, with the
+  quote and OK>. Match scores (1–5): <silhouette, proportions, palette, face,
+  material, light, framing>; what's still off.
+
+## Voices
+
+- <Per speaker: kind of voice (age, pitch, pace, energy, accent), where it comes from
+  (the owner's recordings or voice ID, or a named stock voice), processing.>
 
 ## Ending
 
@@ -72,10 +93,16 @@ The traits that make it recognisable, most important first.
 - <What the references have that the creator's tools or footage can't match, and the
   closest substitute.>
 
+## Layers
+
+- <The tracks the project keeps so revisions are cheap: scene clips or render passes,
+  captions, cards, end card, one voice track per speaker, music, sound effects.>
+
 ## Build
 
 - **Start from:** <plain edit-video, or the style skill that fits: text-over-footage,
-  breakout-card, paper-grid, adaptive-glass, motion-effects>.
+  breakout-card, paper-grid, adaptive-glass, motion-effects, animated-explainer,
+  film-styles, product-motion-ads, blender-director, cartoon-character, 3d-character>.
 - **Fonts and sounds:** <free fonts and SFX-pack sounds that come closest>.
 - **Order of work:** <e.g. cut for pace first, then punch-ins, captions, SFX, grade>.
 
@@ -83,8 +110,12 @@ The traits that make it recognisable, most important first.
 
 Run on every export in this style:
 
-- `measure_style.py compare --style styles/<name>/style.json --measure <export>/measure.json`
-  (expect most targets in range; pace moves a lot in short tests).
+- `measure_style.py measure <export> --out <export-measure> --kind … --cuts <cut list>`, then
+  `measure_style.py compare --style styles/<name>/style.json --measure <export-measure>`
+  (expect most targets in range; pace moves a lot in short tests; grade the shots
+  the scene lines name, not the whole film).
+- `measure_style.py sidebyside --ref <ref> --test <export> --at … --test-at …` at the hook,
+  a caption, a card, a character close-up and the ending.
 - <Visual checks: frame 1 shows …; captions sit at y …; no more than … graphics per …>
 - <Listening checks: speech above music; an SFX on every … and none on ….>
 

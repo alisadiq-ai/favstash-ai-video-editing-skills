@@ -2,13 +2,18 @@
 """Measure how a video is edited, combine references into a named style, compare an edit with it,
 and check that a STYLE.md carries no words from its references.
 
-  measure  VIDEO --out DIR [--words FILE] [--start S] [--duration S]
-           shots and cuts, pace, jump cuts and punch-ins, cuts in speech pauses, framing, colour grade,
-           loudness, a rough beat check, and contact sheets for looking (shots, cuts, the first 3 s)
+  measure  VIDEO --out DIR [--words FILE] [--kind auto|camera|animated|screen] [--start S] [--duration S]
+           shots and cuts, pace, jump cuts and punch-ins, cuts in speech pauses, spoken lines and cuts on
+           them, camera moves inside shots, where text sits, framing, colour grade, loudness, sound hits and
+           the music bed, a rough beat check, contact sheets for looking (shots, cuts, the first 3 s) and a
+           private beat table (beats.md)
   combine  MEASURE.json... --out style.json      targets with ranges, from one or more references
   compare  --style style.json --measure MEASURE.json   how far an edit sits from each target
   check    STYLE.md [--words FILE] [--seen FILE] [--forbid TEXT]   leaked reference text, missing sections
   frames   VIDEO --at S [--span S] [--fps N] --out sheet.jpg   a dense strip, to watch an animation
+  grab     VIDEO --at S1,S2 --out DIR       full-size stills, to model characters, sets and props from
+  sidebyside --ref VIDEO --test VIDEO|STILL --at S1,S2 [--test-at T1,T2] --out sheet.jpg
+           reference and test in labelled pairs: the proof that a rebuild matches
 
 The shot detection, the editing summary (camera set-ups, jump cuts, punch-ins, cuts in pauses) and the
 colour-grade measures are adapted from rea-video (https://github.com/JuneYaooo/rea-video),
@@ -171,6 +176,41 @@ def loudness(path: Path, start: float, duration: float | None) -> dict:
             "lra": float(lra.group(1)) if lra else None}
 
 
+def load_cuts(path: Path) -> list[dict]:
+    """Cut times from the edit itself, when it is ours: a list of seconds, a list of {start | t | time | at, hidden?,
+    kind?}, or any of those under "cuts" or "shots". A cut at 0 s (the first shot) is dropped. hidden: true marks a
+    cut the viewer cannot see (it lands under a full-frame card or a blurred backdrop); it is reported but left out of
+    pace and editing, so the edit is counted the way the references were (they only show the cuts you can see)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        data = data.get("cuts", data.get("shots", []))
+    out = []
+    for c in data if isinstance(data, list) else []:
+        if isinstance(c, (int, float)):
+            c = {"start": c}
+        if not isinstance(c, dict):
+            continue
+        t = next((c[k] for k in ("start", "t", "time", "at") if isinstance(c.get(k), (int, float))), None)
+        if t is not None and t > 0.02:
+            out.append({"t": float(t), "hidden": bool(c.get("hidden")), "kind": str(c.get("transition", "cut"))
+                        if c.get("transition") in ("cut", "jump", "flash", "fade") else "cut"})
+    out.sort(key=lambda c: c["t"])
+    return [c for i, c in enumerate(out) if i == 0 or c["t"] - out[i - 1]["t"] > 0.02]
+
+
+def shots_from_cuts(cuts: list[dict], start: float, fps: float, n: int) -> list[dict]:
+    bounds = []
+    for c in cuts:
+        f = int(round((c["t"] - start) * fps))
+        if 0 < f < n and (not bounds or f > bounds[-1][0]):
+            bounds.append((f, c["kind"]))
+    shots, a, kind = [], 0, "start"
+    for f, k in bounds + [(n, None)]:
+        shots.append({"index": len(shots) + 1, "start_frame": a, "end_frame": f, "transition_in": kind})
+        a, kind = f, k
+    return shots
+
+
 def level_db(samples: np.ndarray, rate: int, hop_s: float = 0.01) -> np.ndarray:
     hop = max(1, int(rate * hop_s))
     n = samples.size // hop
@@ -200,8 +240,25 @@ def quiet_runs(db: np.ndarray, threshold: float, hop_s: float, min_s: float) -> 
 # words (optional transcript with word times)
 
 
+def _word_items(node) -> list:
+    """Every word-like item in a transcript, at any depth: a dict with a start and an end; when a dict holds its own
+    list of words (a segment, a line, an utterance), its words are taken instead of the dict itself."""
+    if isinstance(node, list):
+        if len(node) >= 2 and all(isinstance(x, (int, float)) for x in node[:2]) and not any(isinstance(x, (list, dict)) for x in node):
+            return [{"start": node[0], "end": node[1], "text": node[2] if len(node) > 2 else ""}]  # [start, end, word]
+        return [w for x in node for w in _word_items(x)]
+    if not isinstance(node, dict):
+        return []
+    inner = [w for key in ("words", "segments", "lines", "utterances", "items", "results") if isinstance(node.get(key), list)
+             for w in _word_items(node[key])]
+    if inner:
+        return inner
+    return [node] if any(k in node for k in ("start", "start_time", "s")) else []
+
+
 def load_words(path: Path | None) -> list[dict]:
-    """Accept a list of words, {"words": [...]}, {"segments": [{"words": [...]}]}, or an .srt (segments)."""
+    """Accept a plain list of words ({start, end, text} or [start, end, word]), or words nested at any depth under
+    words / segments / lines / utterances (Whisper, ElevenLabs Scribe, our own timeline.json), or an .srt/.vtt."""
     if path is None:
         return []
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -218,17 +275,9 @@ def load_words(path: Path | None) -> list[dict]:
             k = next(i for i, line in enumerate(lines) if "-->" in line)
             out.append({"start": a, "end": b, "text": " ".join(lines[k + 1:]).strip(), "segment": True})
         return out
-    data = json.loads(text)
-    items = data
-    if isinstance(data, dict):
-        if isinstance(data.get("words"), list):
-            items = data["words"]
-        elif isinstance(data.get("segments"), list):
-            items = [w for s in data["segments"] for w in (s.get("words") or [s])]
-        else:
-            items = []
+    items = _word_items(json.loads(text))
     out = []
-    for w in items if isinstance(items, list) else []:
+    for w in items:
         if not isinstance(w, dict):
             continue
         if w.get("type") in ("spacing", "audio_event"):  # ElevenLabs Scribe marks gaps and sounds as items
@@ -538,6 +587,120 @@ def shot_size(face_h: float | None) -> str | None:
 
 
 # ======================================================================================================
+# camera moves inside a shot, text on screen, spoken lines and sound hits (not from rea-video)
+
+MOVE_SCALE, MOVE_SHIFT, MOVE_ROLL = 0.03, 0.03, 2.0  # over the middle 60% of a shot
+
+
+def camera_move(a: np.ndarray, b: np.ndarray) -> dict | None:
+    """The dominant motion between two frames of one shot: scale (push/pull), shift (pan/tilt) and roll.
+    RANSAC on ORB matches follows the background, so a character moving in a still frame reads as static."""
+    ga, gb = cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), cv2.cvtColor(b, cv2.COLOR_BGR2GRAY)
+    orb = cv2.ORB_create(600)
+    ka, da = orb.detectAndCompute(ga, None)
+    kb, db = orb.detectAndCompute(gb, None)
+    if da is None or db is None or len(ka) < 15 or len(kb) < 15:
+        return None
+    matches = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True).match(da, db)
+    if len(matches) < 15:
+        return None
+    pa = np.float32([ka[m.queryIdx].pt for m in matches])
+    pb = np.float32([kb[m.trainIdx].pt for m in matches])
+    mat, inliers = cv2.estimateAffinePartial2D(pa, pb, method=cv2.RANSAC, ransacReprojThreshold=3.0)
+    if mat is None or inliers is None or int(inliers.sum()) < 12:
+        return None
+    h, w = ga.shape
+    scale = float(math.hypot(mat[0, 0], mat[1, 0]))
+    roll = float(math.degrees(math.atan2(mat[1, 0], mat[0, 0])))
+    cx, cy = w / 2, h / 2
+    dx = (mat[0, 0] * cx + mat[0, 1] * cy + mat[0, 2] - cx) / w
+    dy = (mat[1, 0] * cx + mat[1, 1] * cy + mat[1, 2] - cy) / w
+    if scale >= 1 + MOVE_SCALE:
+        kind = "push"
+    elif scale <= 1 - MOVE_SCALE:
+        kind = "pull"
+    elif abs(dx) >= MOVE_SHIFT and abs(dx) >= abs(dy):
+        kind = "pan"
+    elif abs(dy) >= MOVE_SHIFT:
+        kind = "tilt"
+    elif abs(roll) >= MOVE_ROLL:
+        kind = "roll"
+    else:
+        kind = "static"
+    return {"move": kind, "scale": round(scale, 3), "dx": round(float(dx), 3), "dy": round(float(dy), 3),
+            "roll": round(roll, 2), "inliers": round(float(inliers.mean()), 2)}
+
+
+def text_boxes(bgr: np.ndarray) -> list[dict]:
+    """Rough text-like regions: rows of high-contrast strokes, wider than tall. Captions, titles and labels
+    show up; so can busy patterns, which is why only positions and shares are reported, never words."""
+    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    h, w = g.shape
+    grad = cv2.morphologyEx(g, cv2.MORPH_GRADIENT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    _, bw = cv2.threshold(grad, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    if float(bw.mean()) > 255 * 0.35:  # mostly edges: texture, not text
+        return []
+    closed = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, w // 40), 1)))
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = []
+    for c in contours:
+        x, y, bw_, bh = cv2.boundingRect(c)
+        if not (0.012 * h <= bh <= 0.07 * h and bw_ >= 0.12 * w and bw_ >= 3 * bh):
+            continue
+        fill = float(bw[y:y + bh, x:x + bw_].mean()) / 255
+        if not 0.15 <= fill <= 0.75:
+            continue
+        out.append({"cx": round((x + bw_ / 2) / w, 3), "cy": round((y + bh / 2) / h, 3),
+                    "w": round(bw_ / w, 3), "h": round(bh / h, 3)})
+    return out
+
+
+def spoken_lines(words: list[dict], start: float, gap_s: float = 0.35) -> list[dict]:
+    """Group words into lines: a new line after a pause of gap_s or a sentence end."""
+    tokens = [w for w in words if not w.get("segment")]
+    if not tokens:
+        return [{"start": w["start"] - start, "end": w["end"] - start, "n": len(w["text"].split())} for w in words]
+    lines: list[dict] = []
+    for w in tokens:
+        t0, t1 = w["start"] - start, w["end"] - start
+        if lines and t0 - lines[-1]["end"] < gap_s and not re.search(r"[.?!]$", lines[-1]["last"]):
+            lines[-1].update(end=t1, n=lines[-1]["n"] + 1, last=w["text"])
+        else:
+            lines.append({"start": t0, "end": t1, "n": 1, "last": w["text"]})
+    return [{k: v for k, v in ln.items() if k != "last"} for ln in lines]
+
+
+def sound_onsets(samples: np.ndarray, rate: int) -> np.ndarray:
+    """Times of sharp sound attacks (spectral flux peaks): hits, pops, whooshes and the starts of words."""
+    hop, win = 110, 1024
+    frames = 1 + (samples.size - win) // hop
+    if frames < 32:
+        return np.zeros(0)
+    window = np.hanning(win).astype(np.float32)
+    flux_parts, prev = [], None
+    for first in range(0, frames, 4096):
+        idx = np.arange(win)[None, :] + hop * np.arange(first, min(frames, first + 4096))[:, None]
+        spec = np.log1p(np.abs(np.fft.rfft(samples[idx] * window, axis=1)) * 100.0)
+        if prev is not None:
+            spec = np.vstack([prev, spec])
+        flux_parts.append(np.maximum(0.0, np.diff(spec, axis=0)).sum(axis=1))
+        prev = spec[-1:]
+    flux = np.concatenate(flux_parts)
+    med = float(np.median(flux))
+    mad = float(np.median(np.abs(flux - med))) + 1e-9
+    thresh = med + 6.0 * mad
+    step = hop / rate
+    peaks, last = [], -1.0
+    for k in range(1, flux.size - 1):
+        if flux[k] > thresh and flux[k] >= flux[k - 1] and flux[k] >= flux[k + 1]:
+            t = (k + 1) * step
+            if t - last >= 0.1:
+                peaks.append(t)
+                last = t
+    return np.array(peaks)
+
+
+# ======================================================================================================
 # rough beat estimate: is there a steady pulse, and do cuts land on it?
 
 
@@ -682,6 +845,9 @@ def measure(args) -> int:
     need_media_libs()
     video = Path(args.video).expanduser().resolve()
     out = Path(args.out).expanduser().resolve()
+    if out.suffix.lower() == ".json":  # --out is a folder; meas.json means the folder meas/
+        out = out.with_suffix("")
+        print(f"--out is a folder: writing to {out}/", file=sys.stderr)
     out.mkdir(parents=True, exist_ok=True)
     info = probe(video)
     start = max(0.0, args.start or 0.0)
@@ -702,6 +868,18 @@ def measure(args) -> int:
         sys.exit(f"Could not decode frames from {video}")
     length = n / fps
     shots = detect_shots(track, fps)
+    cut_check = None
+    if getattr(args, "cuts", None):
+        # the edit's own cut list: exact, and it does not depend on the grade or on what covers the picture
+        given = load_cuts(Path(args.cuts).expanduser())
+        seen_frames = [s["start_frame"] for s in shots[1:]]
+        visible = [c for c in given if not c["hidden"]]
+        in_span = [c for c in visible if 0 < (c["t"] - start) * fps < n]
+        found = sum(1 for c in in_span if any(abs((c["t"] - start) * fps - f) <= 2 for f in seen_frames))
+        cut_check = {"source": "cut list", "given": len(given), "hidden": sum(1 for c in given if c["hidden"]),
+                     "picture_found": len(seen_frames),
+                     "picture_found_share": round(found / len(in_span), 3) if in_span else None}
+        shots = shots_from_cuts(visible, start, fps, n)
     del track["thumbs"]
 
     # pass 2: larger frames at the points we look at: 3 per shot, both sides of every cut, the first 3 s
@@ -750,6 +928,15 @@ def measure(args) -> int:
         if grades:
             s["grade"] = {k: round(float(np.median([g[k] for g in grades])), 3) for k in GRADE_KEYS}
             s["graphics"] = bool(np.median([g["flat"] for g in grades]) >= GRAPHICS_FLAT) and not s["speaker"]
+        # camera move over the middle 60% of the shot, and text-like regions in its middle frame
+        if s["duration"] >= 0.6 and s["samples"][0] in frames and s["samples"][-1] in frames:
+            move = camera_move(frames[s["samples"][0]], frames[s["samples"][-1]])
+            if move:
+                s["camera"] = move
+        if mid in frames:
+            boxes = text_boxes(frames[mid])
+            if boxes:
+                s["text"] = boxes
 
     durations = [s["duration"] for s in shots]
     cut_times = [s["start"] for s in shots[1:]]
@@ -760,7 +947,8 @@ def measure(args) -> int:
             "avg_shot_s": round(length / max(1, len(shots)), 3), "median_shot_s": _pct(durations, 50),
             "p10_shot_s": _pct(durations, 10), "p90_shot_s": _pct(durations, 90), "longest_shot_s": max(durations),
             "first_cut_s": cut_times[0] if cut_times else None,
-            "cuts_first_3s": sum(1 for t in cut_times if t < 3.0), "transitions": kinds}
+            "cuts_first_3s": sum(1 for t in cut_times if t < 3.0), "transitions": kinds,
+            "cut_source": "cut list" if cut_check else "picture"} | ({"cut_check": cut_check} if cut_check else {})
 
     # speaker shots: camera set-ups, jump cuts, punch-ins
     speaker = [s for s in shots if s.get("speaker")]
@@ -878,11 +1066,97 @@ def measure(args) -> int:
                                             and grid["cuts_on_beat"] >= max(0.5, 2 * chance))
             audio["beat"] = grid
 
+    # spoken lines: how a dialogue or monologue is broken up, and whether cuts land on a new line
+    word_tokens = [w for w in words if not w.get("segment")] if voice_source == "words" else []
+    if word_tokens:
+        lines = [ln for ln in spoken_lines(word_tokens, start) if 0 <= ln["start"] < length]
+        line_starts = [ln["start"] for ln in lines]
+        audio["lines_per_min"] = round(len(lines) / (length / 60), 2)
+        audio["median_line_s"] = _pct([ln["end"] - ln["start"] for ln in lines], 50)
+        audio["median_line_words"] = _pct([float(ln["n"]) for ln in lines], 50)
+        if cut_times and len(line_starts) > 1:
+            on = sum(1 for t in cut_times if any(-0.4 <= t - ls <= 0.2 for ls in line_starts[1:]))
+            editing["cut_on_line_share"] = round(on / len(cut_times), 3)
+            new_lines = [ls for ls in line_starts[1:]]
+            cut_lines = sum(1 for ls in new_lines if any(-0.4 <= t - ls <= 0.2 for t in cut_times))
+            editing["lines_with_cut_share"] = round(cut_lines / len(new_lines), 3)
+        for s in shots:
+            s["words"] = " ".join(w["text"] for w in word_tokens
+                                  if s["start"] <= w["start"] - start < s["end"]).strip()
+
+    # sound hits: sharp attacks that are not the start of a spoken word (pops, whooshes, risers' ends, clicks)
+    if samples.size:
+        onsets = sound_onsets(samples, rate)
+        if voice_source == "words":
+            speech_iv = [(w["start"] - start - 0.06, w["end"] - start) for w in word_tokens]
+        else:
+            speech_iv = [(a - 0.06, b) for a, b in voice]
+        hits = [t for t in onsets if not any(a <= t <= b for a, b in speech_iv)] if speech_iv else list(onsets)
+        audio["onsets_per_min"] = round(len(onsets) / (length / 60), 2)
+        audio["hits_per_min"] = round(len(hits) / (length / 60), 2) if speech_iv else None
+        if cut_times and speech_iv:
+            harr = np.array(hits)
+            audio["cut_hit_share"] = round(sum(1 for t in cut_times if harr.size and float(np.min(np.abs(harr - t))) <= 0.12)
+                                           / len(cut_times), 3)
+        audio["hit_times"] = [round(float(t), 2) for t in hits][:200]
+        # the music bed: level in pauses of 0.3 s or more, against level while speaking
+        if db.size and voice:
+            def level_in(spans):
+                vals = [db[int(a / hop_s):int(b / hop_s)] for a, b in spans if b - a > 0]
+                vals = [v for v in vals if v.size]
+                return float(np.median(np.concatenate(vals))) if vals else None
+            gaps_iv = [(cur[1] + 0.05, nxt[0] - 0.05) for cur, nxt in zip(voice, voice[1:]) if nxt[0] - cur[1] >= 0.3]
+            in_speech, in_gaps = level_in(voice), level_in(gaps_iv)
+            if in_speech is not None and in_gaps is not None:
+                audio["bed_db"] = round(in_gaps - in_speech, 1)  # about -15 or more: a bed under the voice; -40: silence
+            # how loud the hits are: each hit's peak level (first 120 ms) against the voice's median level. The
+            # count above only sees hits that stand out of the mix, so this says how loud to mix them, not just how many
+            if in_speech is not None and hits:
+                peaks = [float(db[int(t / hop_s):int(t / hop_s) + 12].max()) for t in hits if db[int(t / hop_s):int(t / hop_s) + 12].size]
+                if peaks:
+                    audio["hit_db"] = round(float(np.median(peaks)) - in_speech, 1)
+                    audio["hit_db_loud"] = round(float(np.percentile(peaks, 90)) - in_speech, 1)
+
+    # camera moves inside shots
+    moving = [s for s in shots if s.get("camera")]
+    move_s: dict[str, float] = {}
+    for s in moving:
+        move_s[s["camera"]["move"]] = move_s.get(s["camera"]["move"], 0.0) + s["duration"]
+    read_s = sum(s["duration"] for s in moving)
+    camera_moves = {"read_share": round(read_s / length, 3),
+                    "moves": {k: round(v / read_s, 3) for k, v in sorted(move_s.items(), key=lambda kv: -kv[1])} if read_s else {},
+                    "moving_share": round(sum(v for k, v in move_s.items() if k != "static") / read_s, 3) if read_s else None,
+                    "median_push_scale": _pct([s["camera"]["scale"] for s in moving if s["camera"]["move"] == "push"], 50)}
+
+    # text on screen: where it sits and how much of the video carries it
+    with_text = [s for s in shots if s.get("text")]
+    text_s = sum(s["duration"] for s in with_text)
+    main_box = {s["index"]: max(s["text"], key=lambda b: b["w"]) for s in with_text}
+    text = {"share": round(text_s / length, 3),
+            "y": _wmedian([(main_box[s["index"]]["cy"], s["duration"]) for s in with_text]),
+            "h": _wmedian([(main_box[s["index"]]["h"], s["duration"]) for s in with_text]),
+            "w": _wmedian([(main_box[s["index"]]["w"], s["duration"]) for s in with_text]),
+            "boxes_per_shot": _pct([float(len(s["text"])) for s in with_text], 50)}
+
+    # what kind of picture this is: faces and camera grade only mean something on camera footage
+    graphics_share = sum(s["duration"] for s in shots if s.get("graphics")) / length
+    kind = args.kind
+    if kind == "auto":
+        if graphics_share >= 0.5:
+            kind = "screen"
+        elif editing["speaker_share"] >= 0.3:
+            kind = "camera"
+        else:
+            kind = "unknown"
+    face_reliable = kind == "camera"
+
     # framing and grade, weighted by shot length: the speaker's shots when the speaker carries the video,
     # else camera footage; a video that is mostly screens and graphics has a palette, not a grade
     camera = [s for s in shots if not s.get("graphics")]
     graphics_s = sum(s["duration"] for s in shots if s.get("graphics"))
     main = speaker if speaker_s >= 0.3 * length else camera if sum(s["duration"] for s in camera) >= 0.3 * length else []
+    if not face_reliable:  # animation, renders, screens: describe the whole picture, there is no camera grade
+        main = shots
     framing = {"subject": "face" if speaker else "no face found",
                "face_h": _wmedian([(s.get("face_h"), s["duration"]) for s in speaker]),
                "face_cx": _wmedian([(s.get("face_cx"), s["duration"]) for s in speaker]),
@@ -895,7 +1169,7 @@ def measure(args) -> int:
     framing["shot_size"] = shot_size(framing["face_h"])
     grade = {k: _wmedian([(s.get("grade", {}).get(k), s["duration"]) for s in main]) for k in GRADE_KEYS}
     grade = {k: round(v, 3) for k, v in grade.items() if v is not None}
-    grade_desc = grade_words(grade) if len(grade) == len(GRADE_KEYS) else {}
+    grade_desc = grade_words(grade) if len(grade) == len(GRADE_KEYS) and face_reliable else {}
     mids = [frames[s["samples"][len(s["samples"]) // 2]] for s in shots if s["samples"][len(s["samples"]) // 2] in frames]
     palette = dominant_colours(mids)
     # accents: the saturated colours, however little of the frame they cover (a brand colour on a button)
@@ -932,41 +1206,71 @@ def measure(args) -> int:
               | {"aspect": "9:16" if vertical and abs(info["width"] / info["height"] - 9 / 16) < 0.02
                  else "16:9" if abs(info["width"] / info["height"] - 16 / 9) < 0.02
                  else f"{info['width']}:{info['height']}"},
-              "pace": pace, "editing": editing, "framing": framing,
+              "kind": kind, "face_reliable": face_reliable,
+              "pace": pace, "editing": editing, "framing": framing, "camera": camera_moves, "text": text,
               "grade": grade | ({"words": grade_desc} if grade_desc else {}) | {"graphics_share": round(graphics_s / length, 3)},
               "palette": palette, "accents": accents, "audio": audio,
               "sheets": sheets, "shots": shots, "lines": []}
     result["lines"] = summary_lines(result)
     (out / "measure.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     (out / "summary.md").write_text(summary_markdown(result), encoding="utf-8")
+    (out / "beats.md").write_text(beats_markdown(result), encoding="utf-8")
     print("\n".join(result["lines"]))
-    print(f"\nWrote {out / 'measure.json'}, summary.md and {sum(len(v) for v in sheets.values())} sheets to look at.")
+    print(f"\nWrote {out / 'measure.json'}, summary.md, beats.md and {sum(len(v) for v in sheets.values())} sheets to look at.")
     return 0
 
 
 def summary_lines(r: dict) -> list[str]:
     p, e, f, g, a = r["pace"], r["editing"], r["framing"], r["grade"], r["audio"]
+    kind = r.get("kind", "camera")
+    reliable = r.get("face_reliable", True)
     lines = [f"Format: {r['technical']['width']}x{r['technical']['height']} ({r['technical']['aspect']}), "
-             f"{r['technical']['fps']} fps, measured {r['source']['length_s']:.1f} s."]
+             f"{r['technical']['fps']} fps, measured {r['source']['length_s']:.1f} s. Picture: {kind}"
+             + ("" if reliable else " (face, shot-size and grade rows are not reliable here: read the sheets)") + "."]
     t = ", ".join(f"{v} {k}" for k, v in sorted(p["transitions"].items(), key=lambda kv: -kv[1])) or "none"
     lines.append(f"Pace: {p['cuts_per_min']} cuts per minute; shots median {p['median_shot_s']} s "
                  f"(10-90%: {p['p10_shot_s']}-{p['p90_shot_s']} s, longest {p['longest_shot_s']} s); "
                  f"first cut at {p['first_cut_s']} s, {p['cuts_first_3s']} cut(s) in the first 3 s. Joins: {t}.")
-    if e["speaker_shots"]:
+    if p.get("cut_check"):
+        c = p["cut_check"]
+        seen = f"; the picture alone found {c['picture_found_share']:.0%} of them" if c.get("picture_found_share") is not None else ""
+        lines.append(f"Cuts come from the edit's cut list: {c['given']} cut(s), {c['hidden']} hidden under a card or blur "
+                     f"and left out{seen}.")
+    if e["speaker_shots"] and reliable:
         line = (f"Speaker: a face is on screen {e['speaker_share']:.0%} of the time, {f['shot_size']} "
                 f"(face {f['face_h']} of frame height, centre x {f['face_cx']}); {e['setups']} camera set-up(s); "
                 f"{e['jump_cuts']} jump cut(s) and {e['punch_ins']} punch-in(s) in {e['speaker_joins']} speaker-to-speaker cut(s)")
         if e["push_share"]:
             line += f"; {e['push_share']:.0%} of speaker shots push in slowly"
         lines.append(line + ".")
-    else:
+    elif reliable:
         lines.append("Speaker: no face found; the video is footage, screens or graphics.")
     if e["cuts_between_words"] is not None:
         lines.append(f"Cuts between words (not mid-word): {e['cuts_between_words']:.0%}, from {e['voice_source']}.")
-    if g.get("words"):
+    if a.get("lines_per_min") is not None:
+        line = (f"Spoken lines: {a['lines_per_min']} a minute, median {a['median_line_s']} s and "
+                f"{a['median_line_words']:.0f} words")
+        if e.get("cut_on_line_share") is not None:
+            line += (f"; {e['cut_on_line_share']:.0%} of cuts land on a new line and "
+                     f"{e['lines_with_cut_share']:.0%} of new lines get a cut")
+        lines.append(line + ".")
+    cam = r.get("camera") or {}
+    if cam.get("moves"):
+        lines.append("Camera inside shots (read on " + f"{cam['read_share']:.0%} of the video): "
+                     + ", ".join(f"{k} {v:.0%}" for k, v in cam["moves"].items())
+                     + (f"; pushes scale about {cam['median_push_scale']}x over a shot" if cam.get("median_push_scale") else "")
+                     + ".")
+    tx = r.get("text") or {}
+    if tx.get("share"):
+        lines.append(f"Text-like regions on {tx['share']:.0%} of the time; the main one sits {tx['y']:.0%} down the frame, "
+                     f"about {tx['w']:.0%} wide and {tx['h']:.1%} tall (check on the sheets: busy sets can read as text).")
+    if g.get("words") and reliable:
         w = g["words"]
         lines.append(f"Grade of the camera footage: {w['look']}; {w['saturation']}, {w['contrast']}, {w['black']}, {w['tone']} overall.")
-    if g.get("graphics_share"):
+    if not reliable and g.get("mean_l") is not None:
+        lines.append(f"Picture: brightness {g['mean_l']:.0f} L*, saturation {g['sat']}, contrast {g['contrast']}, "
+                     f"warmth b* {g['mean_b']} (measures of the picture, not a camera grade).")
+    if g.get("graphics_share") and reliable:
         lines.append(f"Screens, cards and drawn graphics: {g['graphics_share']:.0%} of the time.")
     if r.get("palette"):
         lines.append("Main colours: " + ", ".join(f"{c['hex']} {c['share']:.0%}" for c in r["palette"])
@@ -977,6 +1281,15 @@ def summary_lines(r: dict) -> list[str]:
         if a.get("speech_share") is not None:
             line += (f"; speech {a['speech_share']:.0%} of the time, {a['pauses_per_min']} pauses of 0.3 s+ per minute"
                      + (f", {a['words_per_min']} words per minute" if a.get("words_per_min") else ""))
+        if a.get("hits_per_min") is not None:
+            line += f"; {a['hits_per_min']} non-speech hits a minute"
+            if a.get("hit_db") is not None:
+                line += f", peaking {a['hit_db']:+} dB against the voice (loud ones {a['hit_db_loud']:+} dB)"
+            if a.get("cut_hit_share") is not None:
+                line += f", {a['cut_hit_share']:.0%} of cuts have one within 0.12 s"
+        if a.get("bed_db") is not None:
+            line += (f"; the bed between lines is {a['bed_db']} dB under the voice"
+                     + (" (near silence)" if a["bed_db"] <= -30 else ""))
         beat = a.get("beat")
         if beat:
             line += (f"; steady pulse near {beat['bpm']} BPM" if beat["steady"] else "; no steady beat found")
@@ -986,6 +1299,21 @@ def summary_lines(r: dict) -> list[str]:
     else:
         lines.append("Sound: no audio stream.")
     return lines
+
+
+def beats_markdown(r: dict) -> str:
+    """One row per shot with the words spoken in it: the reference's beat table. Private: it quotes the source."""
+    rows = []
+    for s in r["shots"]:
+        cam = s.get("camera", {}).get("move", "-")
+        ty = (f"{max(s['text'], key=lambda b: b['w'])['cy']:.2f}" if s.get("text") else "-")
+        words = (s.get("words") or "").replace("|", "/")
+        rows.append(f"| {s['index']} | {s['start']:.2f} | {s['duration']:.2f} | {s['transition_in']} | {cam} | {ty} | {words} |")
+    hits = r["audio"].get("hit_times") or []
+    return (f"# Beats: {r['source']['file']}\n\nPrivate working notes: this table quotes the reference. Never copy it "
+            "into STYLE.md; use it to see the rhythm and to plan a new script against.\n\n"
+            "| Shot | Start s | Length s | Joined by | Camera | Text y | Words |\n|---|---|---|---|---|---|---|\n"
+            + "\n".join(rows) + "\n\n" + (f"Non-speech hits (s): {', '.join(str(t) for t in hits)}\n" if hits else ""))
 
 
 def summary_markdown(r: dict) -> str:
@@ -1013,6 +1341,11 @@ METRICS = [
     ("editing.punch_in_share", "punch-ins (share of speaker cuts)", 0.15, 0.0),
     ("editing.push_share", "slow push-ins (share of speaker shots)", 0.15, 0.0),
     ("editing.cuts_between_words", "cuts between words (share)", 0.15, 0.0),
+    ("editing.cut_on_line_share", "cuts on a new spoken line (share)", 0.15, 0.0),
+    ("editing.lines_with_cut_share", "new lines that get a cut (share)", 0.15, 0.0),
+    ("camera.moving_share", "shots with a camera move (share)", 0.15, 0.0),
+    ("text.share", "text on screen (share of time)", 0.15, 0.0),
+    ("text.y", "main text height in frame (0 top, 1 bottom)", 0.06, 0.0),
     ("framing.face_h", "face height (share of frame)", 0.03, 0.15),
     ("framing.face_cx", "face centre x (share of width)", 0.06, 0.0),
     ("grade.sat", "saturation", 0.05, 0.0),
@@ -1023,7 +1356,33 @@ METRICS = [
     ("audio.lufs", "loudness (LUFS)", 1.5, 0.0),
     ("audio.pauses_per_min", "pauses of 0.3 s+ per minute", 3.0, 0.3),
     ("audio.words_per_min", "words per minute", 15.0, 0.1),
+    ("audio.lines_per_min", "spoken lines per minute", 3.0, 0.2),
+    ("audio.median_line_s", "median spoken line (s)", 0.4, 0.25),
+    ("audio.hits_per_min", "non-speech sound hits per minute", 4.0, 0.35),
+    ("audio.cut_hit_share", "cuts with a sound hit (share)", 0.15, 0.0),
+    ("audio.bed_db", "bed between lines vs voice (dB)", 6.0, 0.0),
+    ("audio.hit_db", "sound hit peak vs voice (dB)", 3.0, 0.0),
 ]
+# rows that only mean something on camera footage (faces found by a face detector, a camera grade)
+FACE_METRICS = {"editing.speaker_share", "editing.jump_share", "editing.punch_in_share", "editing.push_share",
+                "framing.face_h", "framing.face_cx"}
+SCENE_OUTSIDE = 0.25  # an edit whose shots sit outside his shots' range for more than this share of time is flagged
+GRADE_METRICS = {"grade.sat", "grade.contrast", "grade.black", "grade.mean_l", "grade.mean_b"}
+# metrics that tell two looks apart when references are mixed
+SPLIT_METRICS = ["pace.cuts_per_min", "pace.median_shot_s", "audio.words_per_min", "grade.mean_l", "grade.sat",
+                 "text.y", "audio.lines_per_min"]
+
+
+def read_measure(name: str) -> dict:
+    """A measure from its folder (as measure --out wrote it) or from the measure.json inside."""
+    p = Path(name).expanduser()
+    if p.is_dir():
+        p = p / "measure.json"
+    elif not p.exists() and p.suffix.lower() == ".json" and (p.with_suffix("") / "measure.json").exists():
+        p = p.with_suffix("") / "measure.json"
+    if not p.exists():
+        sys.exit(f"No measure at {name}: give the folder measure wrote, or the measure.json in it")
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def _get(d: dict, path: str):
@@ -1034,15 +1393,39 @@ def _get(d: dict, path: str):
     return d if isinstance(d, (int, float)) and not isinstance(d, bool) else None
 
 
+def _wpct(pairs: list[tuple[float, float]], q: float) -> float | None:
+    """Duration-weighted percentile of (value, weight) pairs."""
+    pairs = sorted((v, w) for v, w in pairs if v is not None and w > 0)
+    if not pairs:
+        return None
+    total, acc = sum(w for _, w in pairs), 0.0
+    for v, w in pairs:
+        acc += w
+        if acc >= total * q / 100:
+            return v
+    return pairs[-1][0]
+
+
+def shot_grades(m: dict, key: str) -> list[tuple[float, float]]:
+    return [(s["grade"][key], s.get("duration", 0.0)) for s in m.get("shots", []) if isinstance(s.get("grade"), dict)
+            and isinstance(s["grade"].get(key), (int, float))]
+
+
 def combine(args) -> int:
     measures = []
     for name in args.measures:
-        data = json.loads(Path(name).expanduser().read_text(encoding="utf-8"))
+        data = read_measure(name)
         if data.get("format_version") != FORMAT_VERSION:
             sys.exit(f"{name} is not a measure.json from this script")
         measures.append(data)
+    faces_ok = all(m.get("face_reliable", True) for m in measures)
+    kinds = sorted({m.get("kind", "camera") for m in measures})
     targets = {}
     for path, label, floor, rel in METRICS:
+        if path in FACE_METRICS and not faces_ok:
+            continue
+        if path in GRADE_METRICS and not faces_ok:
+            label = label + " (of the picture, not a camera grade)"
         values = [v for v in (_get(m, path) for m in measures) if v is not None]
         if not values:
             continue
@@ -1051,9 +1434,18 @@ def combine(args) -> int:
         tol = max(floor, rel * abs(mid), spread)
         targets[path] = {"label": label, "target": round(mid, 3), "min": round(min(values), 3), "max": round(max(values), 3),
                          "tolerance": round(tol, 3), "references": len(values)}
-    looks = [m["grade"].get("words", {}).get("look") for m in measures if m["grade"].get("words")]
-    sizes = [m["framing"].get("shot_size") for m in measures if m["framing"].get("shot_size")]
+    looks = [m["grade"].get("words", {}).get("look") for m in measures if m["grade"].get("words")] if faces_ok else []
+    sizes = [m["framing"].get("shot_size") for m in measures if m["framing"].get("shot_size")] if faces_ok else []
+    split = two_looks(measures)
     aspects = [m["technical"]["aspect"] for m in measures]
+    # light and colour per shot, pooled over every reference: a style has dark and bright scenes, so a whole-video
+    # median is a poor target on its own. The 10th-90th percentile of his shots is the range an edit's shots sit in
+    scene_range = {}
+    for path in GRADE_METRICS:
+        key = path.split(".", 1)[1]
+        pairs = [x for m in measures for x in shot_grades(m, key)]
+        if len(pairs) >= 4:
+            scene_range[path] = [round(_wpct(pairs, 10), 3), round(_wpct(pairs, 90), 3)]
     style = {"format_version": FORMAT_VERSION, "name": args.name,
              "references": [{"file": m["source"]["file"], "length_s": m["source"]["length_s"],
                              "aspect": m["technical"]["aspect"]} for m in measures],
@@ -1061,7 +1453,8 @@ def combine(args) -> int:
              "shot_size": max(set(sizes), key=sizes.count) if sizes else None,
              "transitions": {k: sum(m["pace"]["transitions"].get(k, 0) for m in measures)
                              for k in sorted({k for m in measures for k in m["pace"]["transitions"]})},
-             "targets": targets}
+             "kinds": kinds, "face_rows": faces_ok, "mixed": split,
+             "targets": targets} | ({"scene_range": scene_range} if scene_range else {})
     out = Path(args.out).expanduser()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(style, indent=2) + "\n", encoding="utf-8")
@@ -1069,22 +1462,86 @@ def combine(args) -> int:
     print(f"{len(measures)} reference(s) -> {out}")
     for t in targets.values():
         print(f"  {t['label']:<{width}}  {t['target']:>8}  (refs {t['min']}..{t['max']}, ± {t['tolerance']})")
+    if not faces_ok:
+        print("Face and shot-size rows left out: not every reference is camera footage (see --kind).")
+    if split:
+        print("\nWARNING: these references look like two styles, not one. Make a style for each group:")
+        for g in split["groups"]:
+            print("  - " + ", ".join(g))
+        for row in split["apart"]:
+            print(f"    {row['label']}: {row['a']} vs {row['b']}")
     return 0
+
+
+def two_looks(measures: list[dict]) -> dict | None:
+    """Do the references split into two groups that differ clearly on two or more key measures?
+    Returns the split with the most such measures, else None. Needs three references or more."""
+    n = len(measures)
+    if n < 3:
+        return None
+    meta = {path: (label, floor, rel) for path, label, floor, rel in METRICS}
+    best = None
+    for mask in range(1, 2 ** (n - 1)):
+        a = [i for i in range(n) if mask >> i & 1]
+        b = [i for i in range(n) if not mask >> i & 1]
+        if not a or not b:
+            continue
+        apart = []
+        for path in SPLIT_METRICS:
+            va = [v for v in (_get(measures[i], path) for i in a) if v is not None]
+            vb = [v for v in (_get(measures[i], path) for i in b) if v is not None]
+            if not va or not vb:
+                continue
+            gap = max(min(vb) - max(va), min(va) - max(vb))
+            # apart: no overlap, and the gap is wider than twice the metric's normal tolerance
+            scale = max(meta[path][1], meta[path][2] * abs(statistics.median(va + vb)))
+            if gap > 2 * scale:
+                apart.append({"path": path, "label": meta[path][0],
+                              "a": f"{min(va):g}..{max(va):g}", "b": f"{min(vb):g}..{max(vb):g}"})
+        # light and colour change with the scene inside one style (day and night sets), so a split also
+        # needs a difference in how the video is cut, spoken or laid out
+        rhythm = [x for x in apart if not x["path"].startswith("grade.")]
+        if len(apart) >= 2 and rhythm and (best is None or len(apart) > len(best["apart"])):
+            best = {"groups": [[measures[i]["source"]["file"] for i in a], [measures[i]["source"]["file"] for i in b]],
+                    "apart": apart}
+    return best
 
 
 def compare(args) -> int:
     style = json.loads(Path(args.style).expanduser().read_text(encoding="utf-8"))
-    edit = json.loads(Path(args.measure).expanduser().read_text(encoding="utf-8"))
+    edit = read_measure(args.measure)
     rows, inside = [], 0
+    # each of the edit's shots against the range of his shots, for light and colour
+    floors = {path: floor for path, _, floor, _ in METRICS}
+    scenes = {}
+    for path, (lo, hi) in style.get("scene_range", {}).items():
+        pairs = shot_grades(edit, path.split(".", 1)[1])
+        total = sum(w for _, w in pairs)
+        if not total:
+            continue
+        low = [(v, w, s) for (v, w), s in zip(pairs, [x for x in edit["shots"] if isinstance(x.get("grade"), dict)
+                                                      and isinstance(x["grade"].get(path.split(".", 1)[1]), (int, float))])]
+        below = [x for x in low if x[0] < lo - floors[path]]
+        above = [x for x in low if x[0] > hi + floors[path]]
+        out_b, out_a = sum(x[1] for x in below) / total, sum(x[1] for x in above) / total
+        outside = []
+        if out_b > SCENE_OUTSIDE:
+            outside.append(("below", out_b, [x[2]["start"] for x in sorted(below, key=lambda x: x[0])[:3]]))
+        if out_a > SCENE_OUTSIDE:
+            outside.append(("above", out_a, [x[2]["start"] for x in sorted(above, key=lambda x: -x[0])[:3]]))
+        scenes[path] = {"range": [lo, hi], "below": round(out_b, 3), "above": round(out_a, 3), "outside": outside}
     for path, t in style.get("targets", {}).items():
         value = _get(edit, path)
         if value is None:
             rows.append((t["label"], t["target"], "-", "not measured"))
             continue
         ok = abs(value - t["target"]) <= t["tolerance"] or (t["min"] - 1e-9 <= value <= t["max"] + 1e-9)
+        note = ""
+        if not ok and path in scenes and not scenes[path]["outside"]:
+            ok, note = True, " (his scene range)"  # a different mix of scenes, each one inside his range
         inside += ok
         direction = "" if ok else (" (too high)" if value > t["target"] else " (too low)")
-        rows.append((t["label"], t["target"], round(value, 3), ("ok" if ok else "off") + direction))
+        rows.append((t["label"], t["target"], round(value, 3), ("ok" + note if ok else "off") + direction))
     length = edit["source"]["length_s"]
     width = max((len(r[0]) for r in rows), default=10)
     print(f"Edit {edit['source']['file']} ({length:.1f} s) against style '{style.get('name')}':")
@@ -1092,11 +1549,23 @@ def compare(args) -> int:
         print(f"  {label:<{width}}  target {target:>8}  edit {value!s:>8}  {verdict}")
     measured = sum(1 for r in rows if r[2] != "-")
     print(f"{inside} of {measured} measured targets within range.")
+    flagged = [(path, sc) for path, sc in scenes.items() if sc["outside"]]
+    if scenes:
+        print(f"Light and colour per shot, against his shots' range (10th-90th percentile): "
+              + ("every scene inside." if not flagged else f"{len(flagged)} measure(s) with scenes outside:"))
+        for path, sc in flagged:
+            label = style["targets"].get(path, {}).get("label", path).split(" (")[0]
+            for side, share, at in sc["outside"]:
+                print(f"  {label}: {share:.0%} of the time {side} his range {sc['range'][0]}..{sc['range'][1]} "
+                      f"(shots at {', '.join(f'{t:.1f}' for t in at)} s)")
     if length < 20:
         print("Short test: pace numbers move a lot with one cut; judge them by eye as well.")
     if args.json:
         Path(args.json).expanduser().write_text(json.dumps({"inside": inside, "measured": measured, "rows": [
-            {"label": r[0], "target": r[1], "edit": r[2], "verdict": r[3]} for r in rows]}, indent=2) + "\n", encoding="utf-8")
+            {"label": r[0], "target": r[1], "edit": r[2], "verdict": r[3]} for r in rows],
+            "scenes": {p: {k: v for k, v in sc.items() if k != "outside"} | {"outside": [
+                {"side": a, "share": round(b, 3), "shots_at": c} for a, b, c in sc["outside"]]} for p, sc in scenes.items()}},
+            indent=2) + "\n", encoding="utf-8")
     return 0
 
 
@@ -1187,16 +1656,99 @@ def frames_strip(args) -> int:
     return 0
 
 
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+
+def grab_frame(video: Path, t: float, width: int | None = None) -> np.ndarray | None:
+    """One frame at time t, full size unless a width is given."""
+    vf = ["-vf", f"scale={width}:-2:flags=lanczos"] if width else []
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, t):.3f}", "-i", str(video), "-frames:v", "1",
+           *vf, "-f", "image2pipe", "-vcodec", "png", "-"]
+    raw = subprocess.run(cmd, capture_output=True).stdout
+    if not raw:
+        return None
+    return cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+
+
+def _times(text: str) -> list[float]:
+    return [float(x) for x in text.replace(" ", "").split(",") if x]
+
+
+def grab(args) -> int:
+    """Full-size stills from a reference, for modelling characters, sets and props and for matching a frame."""
+    need_media_libs()
+    video = Path(args.video).expanduser().resolve()
+    out = Path(args.out).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    wrote = 0
+    for t in _times(args.at):
+        img = grab_frame(video, t)
+        if img is None:
+            print(f"No frame at {t:.2f}s", file=sys.stderr)
+            continue
+        name = out / f"{video.stem}-{t:07.2f}s.png"
+        cv2.imwrite(str(name), img)
+        wrote += 1
+    print(f"Wrote {wrote} still(s) to {out}")
+    return 0
+
+
+def side_by_side(args) -> int:
+    """Reference and test, frame by frame, in labelled pairs: the visual proof that a rebuild matches."""
+    need_media_libs()
+    ref = Path(args.ref).expanduser().resolve()
+    tests = [Path(t).expanduser().resolve() for t in args.test]
+    ref_t = _times(args.at)
+    test_t = _times(args.test_at) if args.test_at else ref_t
+    if len(test_t) != len(ref_t) and not all(t.suffix.lower() in IMAGE_EXT for t in tests):
+        sys.exit("--test-at needs as many times as --at")
+    cell_w = args.width
+    imgs, labels = [], []
+    for k, t in enumerate(ref_t):
+        a = grab_frame(ref, t, cell_w)
+        test = tests[min(k, len(tests) - 1)]
+        if test.suffix.lower() in IMAGE_EXT:
+            b = cv2.imread(str(test))
+            b_label = test.name
+        else:
+            tt = test_t[min(k, len(test_t) - 1)]
+            b = grab_frame(test, tt, cell_w)
+            b_label = f"test {tt:.2f}s"
+        if a is None or b is None:
+            print(f"Skipped pair {k + 1}: a frame is missing", file=sys.stderr)
+            continue
+        b = cv2.resize(b, (a.shape[1], int(round(b.shape[0] * a.shape[1] / b.shape[1]))), interpolation=cv2.INTER_AREA)
+        if b.shape[0] != a.shape[0]:  # pad to the reference's height so pairs line up
+            pad = np.zeros((a.shape[0], a.shape[1], 3), np.uint8)
+            h = min(a.shape[0], b.shape[0])
+            pad[:h] = b[:h]
+            b = pad
+        imgs += [a, b]
+        labels += [f"ref {t:.2f}s", b_label]
+    if not imgs:
+        sys.exit("Nothing to compare")
+    out = Path(args.out).expanduser()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out), tile(imgs, labels, 2 * args.pairs_per_row, cell_w), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    print(f"Wrote {len(imgs) // 2} pair(s) to {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     m = sub.add_parser("measure", help="measure one video")
     m.add_argument("video")
-    m.add_argument("--out", required=True, help="folder for measure.json, summary.md and the sheets")
+    m.add_argument("--out", required=True, help="folder for measure.json, summary.md and the sheets (x.json means the folder x/)")
     m.add_argument("--words", help="transcript with word times (JSON) or subtitles (.srt/.vtt), for pauses and pace of speech")
+    m.add_argument("--cuts", help="the edit's own cut list (JSON: seconds, or {start, hidden}); use it for an edit you made, "
+                                    "never for a reference. hidden: true marks a cut under a full-frame card or blur")
     m.add_argument("--start", type=float, default=0.0)
     m.add_argument("--duration", type=float)
     m.add_argument("--max-seconds", type=float, default=600.0)
+    m.add_argument("--kind", choices=["auto", "camera", "animated", "screen"], default="auto",
+                   help="what the picture is: camera footage, animation or 3D renders, or screens and graphics. "
+                        "Face, shot-size and grade rows are only kept for camera footage")
     m.set_defaults(run=measure)
     c = sub.add_parser("combine", help="combine references into style targets")
     c.add_argument("measures", nargs="+")
@@ -1205,7 +1757,7 @@ def main(argv: list[str] | None = None) -> int:
     c.set_defaults(run=combine)
     k = sub.add_parser("compare", help="compare an edit with a style")
     k.add_argument("--style", required=True)
-    k.add_argument("--measure", required=True)
+    k.add_argument("--measure", required=True, help="the folder measure wrote, or the measure.json in it")
     k.add_argument("--json")
     k.set_defaults(run=compare)
     s = sub.add_parser("check", help="check a STYLE.md")
@@ -1223,6 +1775,20 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--fps", type=float, default=15.0)
     f.add_argument("--out", required=True)
     f.set_defaults(run=frames_strip)
+    g = sub.add_parser("grab", help="full-size stills at given times, for modelling and matching")
+    g.add_argument("video")
+    g.add_argument("--at", required=True, help="comma-separated times in seconds")
+    g.add_argument("--out", required=True, help="folder for the PNGs")
+    g.set_defaults(run=grab)
+    b = sub.add_parser("sidebyside", help="reference and test frames in labelled pairs")
+    b.add_argument("--ref", required=True, help="the reference video")
+    b.add_argument("--test", required=True, action="append", help="the test video, or a still (repeat for several stills)")
+    b.add_argument("--at", required=True, help="comma-separated reference times")
+    b.add_argument("--test-at", help="comma-separated test times, if they differ from --at")
+    b.add_argument("--width", type=int, default=360)
+    b.add_argument("--pairs-per-row", type=int, default=2)
+    b.add_argument("--out", required=True)
+    b.set_defaults(run=side_by_side)
     args = parser.parse_args(argv)
     return args.run(args)
 

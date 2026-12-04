@@ -32,6 +32,12 @@ What was adapted, and what changed:
   left out of the grade; a palette and accent colours were added.
 - **Shot size** (`rea_video/aspects/framing.py`): the face-height thresholds.
 
+Not from rea-video: the camera-move, text-region, spoken-line, sound-hit and
+music-bed measures, the picture kind, the beat table, the two-looks warning in
+`combine`, and the `grab` and `sidebyside` commands are this skill's own. When
+the picture is not camera footage, the grade measures describe the whole
+picture and are not named as a look.
+
 The leak check is informed by rea-video's capsule export, which strips a
 reference's words before reusing its form; no code from it is included.
 
