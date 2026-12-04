@@ -28,6 +28,8 @@
 </p>
 
 <p align="center">
+  <a href="#studio">Studio</a>
+  ·
   <a href="#pick-a-style">Pick a style</a>
   ·
   <a href="#clip-a-stream">Clip a stream</a>
@@ -67,7 +69,36 @@
   <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame drawn by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad and five talking-head styles" /></a>
 </p>
 
+<a id="studio"></a>
+
 ## FavStash Studio
+
+<p align="center">
+  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode: a live view of Claude Code and Codex making short-form videos for four brands, with progress rings, reels in orbit, an agent feed and CPU, memory and disk stats" /></a>
+</p>
+
+**Watch your agents make every reel.** Studio is a dashboard on your own computer.
+It opens in the in-app browser of Claude Code or Codex and follows the work live
+from your folders, from brief and script to edit, render and review.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-now.webp" alt="FavStash Studio Now view: four reels in progress with their stage, agent and progress, and the reels that need your review" /><br /><b>Now</b>: every reel in the works, what the agent is doing and what needs you.</td>
+    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-reel-review.webp" alt="Reviewing a reel in FavStash Studio: the first cut, its stage, its versions and buttons to approve it or ask for changes" /><br /><b>Review</b>: watch the cut, then approve it or ask for changes.</td>
+  </tr>
+</table>
+
+- **Show mode** is mission control for a second screen: each brand's progress, the agent feed, and this computer's CPU, memory, disk and token use.
+- **Library** keeps every reel you've made, by brand and status. **Storage** shows what can be cleared once a post is live.
+- **Private**: it runs on localhost, only reads your folders and never deletes anything itself.
+
+Try the demo in your checkout (Node.js 22+):
+
+```bash
+npm run studio -- demo
+```
+
+### Make it your studio
 
 Clone this repository once and work inside it: it becomes your studio. It keeps
 getting new skills, styles and fixes (`npm run update`), and it syncs with
@@ -93,10 +124,6 @@ Open the checkout in Claude Code or Codex and paste:
 
 > Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.
 
-Mission Control shows your brands, projects, and reel progress on localhost.
-Click a reel to review its current cut, versions, and activity. When you're
-ready to schedule, hand the reel back to your agent through FavStash.
-Try the synthetic demo with `npm run studio -- demo` (Node.js 22+).
 See the [first-edit guide](docs/studio/FIRST_EDIT.md) for setup.
 
 ## ✨ What you get
@@ -109,6 +136,7 @@ No camera, no video model, no stock footage, no subscription.
 - 🎙️ **Free voices**: your own recording, a free local voice, or ElevenLabs, with every word timed.
 - ✂️ **Clip your streams**: hand it a four-hour VOD or a live link; it finds the best moments and cuts them into 9:16 clips.
 - 🎯 **Your own styles**: show it a few reels or a channel you like; it saves their editing style under a name and edits your footage that way.
+- 🛰️ **Watch it happen**: [FavStash Studio](#studio) shows every reel your agents are making, live on your computer.
 - 🔁 **The whole loop**: find proven ideas, write the script, edit, then publish and learn with [FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-features).
 
 <a id="install"></a>

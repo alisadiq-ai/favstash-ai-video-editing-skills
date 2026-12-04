@@ -24,15 +24,27 @@ export function cpuSampler() {
   };
 }
 
+// os.freemem() on macOS counts only completely free pages, so memory always looks full.
+// Inactive and speculative pages can be reclaimed at once, so count them as available, as psutil does.
+async function availableMemory() {
+  if (process.platform !== "darwin") return os.freemem();
+  const { stdout } = await execute("vm_stat", [], { timeout: 2500 });
+  const pageSize = Number(stdout.match(/page size of (\d+) bytes/)?.[1]);
+  const pages = name => Number(stdout.match(new RegExp(`Pages ${name}:\\s+(\\d+)`))?.[1] ?? 0);
+  const available = (pages("free") + pages("speculative") + pages("inactive")) * pageSize;
+  return available > 0 ? available : os.freemem();
+}
+
 export async function system(workspace, cpu) {
-  const [disk, processes] = await Promise.allSettled([
+  const [disk, processes, memory] = await Promise.allSettled([
     fs.statfs(workspace),
     process.platform === "win32" ? Promise.resolve(null) : execute("ps", ["-A", "-o", "comm="], { timeout: 2500 }),
+    availableMemory(),
   ]);
   const volume = disk.value;
   return {
     cpu: cpu(), cores: os.cpus().length, load: os.loadavg()[0],
-    memory: { total: os.totalmem(), available: os.freemem() },
+    memory: { total: os.totalmem(), available: memory.value ?? os.freemem() },
     disk: volume ? { total: volume.blocks * volume.bsize, available: volume.bavail * volume.bsize } : null,
     workers: processes.value ? processes.value.stdout.split("\n").filter(line => /(?:^|\/|\s)(ffmpeg|blender|hyperframes)\s*$/i.test(line)).length : null,
   };
