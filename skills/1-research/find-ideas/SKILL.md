@@ -27,8 +27,8 @@ Without FavStash, work from supplied URLs and transcripts; everything below stil
 ## With FavStash Radar
 
 Radar scores public Instagram, TikTok and YouTube Shorts posts against their own
-creator's usual views: **score = views ÷ that creator's median views**. It is in
-early access, so its tools appear only for accounts where it's on. Follow the tool
+creator's usual views: **score = views ÷ that creator's median views**. It's on
+every FavStash plan, with limits that grow with the plan. Follow the tool
 descriptions the connection returns over the summary here.
 
 | Tool | Use it for | Cost |

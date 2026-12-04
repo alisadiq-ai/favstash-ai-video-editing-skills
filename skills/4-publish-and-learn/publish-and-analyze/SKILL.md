@@ -1,6 +1,6 @@
 ---
 name: publish-and-analyze
-description: "Take an approved cut to a scheduled post and back into the next idea: delivery export, a real-frame cover, hook variants that won't be held as duplicates, scheduling through FavStash after approval, then comparing results. Use when asked to post, schedule, upload, pick a cover, run a hook test or review how recent shorts performed."
+description: "Take an approved cut to a scheduled post and back into the next idea: delivery export, a real-frame cover, hook variants that won't be held as duplicates, scheduling through FavStash after approval, an Auto DM for a comment-keyword reel, then comparing results. Use when asked to post, schedule, upload, pick a cover, run a hook test, send a resource to everyone who comments a keyword or review how recent shorts performed."
 ---
 
 # Publish and analyze
@@ -71,9 +71,9 @@ published one yet, let one go out before queueing more, or use regular reels.
 
 For TikTok and YouTube Shorts, post the same final export directly. In testing,
 TikTok recognized and credited a trend song baked into the video; check YouTube for
-a copyright claim a few hours after posting. A comment keyword usually belongs on
-the platform where the creator's DM automation runs, with the caption on the other
-platforms pointing there.
+a copyright claim a few hours after posting. FavStash Auto DM runs on Instagram, so a
+comment keyword belongs there, with the caption on the other platforms pointing
+to it.
 
 ## 4. Caption and approval
 
@@ -82,7 +82,23 @@ payoff with real facts, a material catch if one exists and a few hashtags. Label
 AI-generated main footage or a synthetic face or voice; editing assistance, captions
 and motion graphics on real footage don't make a video AI-generated.
 
-Show the package: files, covers, caption, accounts, settings, times. Send after "go".
+**Auto DM for a keyword reel.** When a reel asks viewers to comment a keyword,
+FavStash Auto DM delivers what it promised: everyone who comments the keyword on
+the Instagram post gets a public reply and a DM from the creator's own account,
+with a button that sends the link. Use it to give away a guide or template, or to
+sell with a discount code: the reel earns comments, and the creator sees who asked.
+
+- Call `list_comment_automations` first: it says whether the Instagram account is
+  ready (a professional account with message access) and this month's DM usage.
+- Draft the automation with the post: the same keyword the reel and line one say,
+  the DM, the button label and link, and optional public replies. Attach it with
+  `scheduledPostId` to a post scheduled in FavStash so it starts when the reel goes
+  live, or with `postUrl` to one already posted.
+- Instagram allows a DM up to 7 days after a comment, so set it up with the post,
+  not days later.
+
+Show the package: files, covers, caption, accounts, settings, times, and the Auto DM
+when there is one. Send it all, the automation included, after "go".
 
 ## 5. Upload, verify, learn
 
@@ -92,6 +108,9 @@ Show the package: files, covers, caption, accounts, settings, times. Send after 
   3-second skip, average watch time, likes and sends per reach, follows. If viewers
   leave in the first two or three seconds, rebuild the opening before touching the
   body. Judge a format on medians across five or more posts, trials with trials.
+- For a keyword reel, read its automation with `get_comment_automation`: comments
+  matched, DMs sent and seen, button taps. Taps per DM sent is how well the offer
+  sold, separate from how well the reel held attention.
 - Record one next test and hand it to `find-ideas`. Missing metrics are unknown,
   not zero; never promise reach from an edit alone.
 - After everything is confirmed, delete regenerable scratch (test renders, frame

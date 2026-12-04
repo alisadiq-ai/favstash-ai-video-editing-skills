@@ -161,7 +161,7 @@ Check whether FavStash is connected; if not, connect it with the FavStash CLI
 me how to start my first reel.
 ```
 
-<sub>Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills` or the Claude plugin.</sub>
+<sub>Already on FavStash? **AI Edit** in the app has this setup prompt too, then shows each of your computers: ready to edit, or what's missing.<br />Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills` or the Claude plugin.</sub>
 
 <a id="pick-a-style"></a>
 
@@ -352,9 +352,10 @@ Every skill works on its own. [FavStash](https://www.favstash.app/?utm_source=gi
 | | Skills only | Skills + FavStash |
 | --- | --- | --- |
 | **Cost** | Free and open source (Apache-2.0) | The skills stay free; FavStash [plans](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-pricing#pricing) |
-| **Research** | Finds proven reels to adapt | Also reads the reels you saved, and Radar (early access) finds reels beating their creator's usual views |
+| **Research** | Finds proven reels to adapt | Also reads the reels you saved, and Radar finds reels beating their creator's usual views |
 | **Script and edit** | Runs on your laptop | Same |
 | **Publishing** | You get a local file to post yourself | Schedules to Instagram, TikTok, YouTube or LinkedIn after you approve |
+| **Comments** | You send the promised link by hand | Auto DM sends it to everyone who comments your keyword on Instagram |
 | **Learning** | You compare results by hand | Analytics compare your posts and pick the next test |
 | **Setup** | Nothing to sign up for | Connect once with OAuth or the FavStash CLI |
 
@@ -462,7 +463,7 @@ Paste the [one-prompt install](#install) into Claude Code or Codex. It installs 
 <details>
 <summary><b>What does FavStash add?</b></summary>
 
-It tells you what to make and posts it for you. Save and Radar (early access) show which reels are working in your niche and why, so your script starts from a hook that's already proven. FavStash then schedules to Instagram, TikTok, YouTube and LinkedIn once you approve, and its analytics pick your next idea. Every skill also works without an account: see [skills alone, or with FavStash](#compare).
+It tells you what to make and posts it for you. Save and Radar show which reels are working in your niche and why, so your script starts from a hook that's already proven. FavStash then schedules to Instagram, TikTok, YouTube and LinkedIn once you approve, Auto DM sends your guide or discount code to everyone who comments your keyword, and its analytics pick your next idea. Every skill also works without an account: see [skills alone, or with FavStash](#compare).
 
 </details>
 

@@ -128,8 +128,9 @@ the payoff around 80% and the ending in the last 5–10 s.
 For a comment-to-DM gate, gate a free, useful resource such as a repository,
 prompt, template or guide, not a bare product link. Use one keyword that names the
 resource, say it once at the end and repeat it on the caption's first line.
-Offer only automation the creator has set up. A personal reflection can end on a
-real question, or on nothing at all; don't force a tutorial or resource into it.
+Promise a DM only when something will send it: FavStash Auto DM can, set up with
+the post in `publish-and-analyze`. A personal reflection can end on a real
+question, or on nothing at all; don't force a tutorial or resource into it.
 
 ## Attack it once, rewrite once
 

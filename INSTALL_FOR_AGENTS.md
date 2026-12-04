@@ -178,6 +178,12 @@ browser; never ask for tokens or passwords in chat. Setup adds only the
 handshake; the host still needs its own read-only call after a reload. For SSH,
 containers and other headless cases, follow the [CLI guide](https://www.favstash.app/cli.md).
 
+Once the media tools from step 4 work, run
+`favstash doctor --editing --workspace "<workspace>"` (CLI 0.7.0 or newer). It
+shows this computer on the user's **AI Edit** page in FavStash, ready to edit or
+what's missing, and sends only availability and version numbers: never paths,
+names or error text.
+
 **For other hosts,** follow [FavStash's agent install guide](https://www.favstash.app/INSTALL_FOR_AGENTS.md)
 and its host-specific remote MCP and OAuth steps. Do not guess one configuration
 format for every agent or build a local MCP server. If a host truly requires an
