@@ -4,7 +4,7 @@
   </a>
 </p>
 
-<h1 align="center">FavStash Creator Skills</h1>
+<h1 align="center">FavStash Editing Studio</h1>
 
 <p align="center">
   <strong>Turn Claude Code or Codex into a video studio.</strong><br />
