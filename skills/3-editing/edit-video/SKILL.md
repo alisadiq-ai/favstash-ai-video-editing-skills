@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, film-styles, 3d-character) for the finished look, and cartoon-character for a lip-synced character."
+description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, film-styles, 3d-character) for the finished look, or a style the creator saved with capture-style, and cartoon-character for a lip-synced character."
 ---
 
 # Edit video
@@ -26,6 +26,16 @@ stay simple; a product claim may need moving proof.
 
 Use the creator's own brand and references when they have them. Without a style
 installed, follow this guide alone with clean full-camera framing.
+
+**A saved style.** When the creator names a style of their own ("my
+*punchy-talker* style"), look for `styles/<name>/STYLE.md` and `style.json` in
+their workspace; `capture-style` makes them from reference videos. Read it before
+cutting: its **Must keep** comes first, its rules set pace, joins, framing,
+captions, colour and sound, and its **Build** names the style skill to start from.
+During review, measure the export with `capture-style`'s `compare` when it is
+installed, and tell the creator where the edit departs from the style. When the
+creator says "edit it like this video" and wants it again later, offer to capture
+the style first.
 
 ## Start from what exists
 

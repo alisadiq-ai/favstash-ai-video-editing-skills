@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/alisadiq-ai/favstash-ai-video-editing-skills/stargazers"><img src="https://img.shields.io/github/stars/alisadiq-ai/favstash-ai-video-editing-skills?style=flat&color=8b5cf6&label=stars" alt="GitHub stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3b82f6" alt="License: Apache 2.0" /></a>
-  <img src="https://img.shields.io/badge/skills-16-6366f1" alt="16 skills" />
+  <img src="https://img.shields.io/badge/skills-17-6366f1" alt="17 skills" />
   <img src="https://img.shields.io/badge/film%20looks-99-ec4899" alt="99 film looks" />
 </p>
 
@@ -31,6 +31,8 @@
   <a href="#pick-a-style">Pick a style</a>
   ·
   <a href="#clip-a-stream">Clip a stream</a>
+  ·
+  <a href="#capture-a-style">Capture a style</a>
   ·
   <a href="#voices">Voices</a>
   ·
@@ -86,20 +88,21 @@ No camera, no video model, no stock footage, no subscription.
 - 🧸 **Characters**: a chibi 3D kid, a Blender sitcom your agent directs from a script, or a lip-synced cartoon of you made from a few photos.
 - 🎙️ **Free voices**: your own recording, a free local voice, or ElevenLabs, with every word timed.
 - ✂️ **Clip your streams**: hand it a four-hour VOD or a live link; it finds the best moments and cuts them into 9:16 clips.
+- 🎯 **Your own styles**: show it a few reels or a channel you like; it saves their editing style under a name and edits your footage that way.
 - 🔁 **The whole loop**: find proven ideas, write the script, edit, then publish and learn with [FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-features).
 
 <a id="install"></a>
 
 ## ⚡ Install in one prompt
 
-Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all sixteen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
+Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all seventeen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
 
 ```text
 Set up FavStash creator skills for my short-form workflow.
 Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills and follow:
 https://raw.githubusercontent.com/alisadiq-ai/favstash-ai-video-editing-skills/main/INSTALL_FOR_AGENTS.md
 
-Install all sixteen skills and the local media tools they need in my workspace.
+Install all seventeen skills and the local media tools they need in my workspace.
 Check whether FavStash is connected; if not, connect it with the FavStash CLI
 (Codex or Claude Code) or guide me through sign-in. Verify the setup, then tell
 me how to start my first reel.
@@ -240,6 +243,19 @@ then cut the ones I keep with my facecam on top.
 
 <sub>Clip your own streams, or streams whose owner lets you clip them.</sub>
 
+<a id="capture-a-style"></a>
+
+## 🎯 Capture a style
+
+[`capture-style`](skills/3-editing/capture-style/SKILL.md) learns how a video is edited and saves it as a style you can name and reuse. Give it one to five references (a reel, a few Shorts, a channel's recent videos). It measures the pace, jump cuts and punch-ins, where cuts land against the words, framing, grade, colours and loudness. Your agent then reads the captions, graphics, hook and sound by eye. It writes `styles/<name>/STYLE.md`, proves it with a 15-second test on your own footage, and `edit-video` follows it every time you name it:
+
+```text
+Use $capture-style to learn the editing style of these three reels, call it punchy-talker,
+and show me a 15-second test on my footage.
+```
+
+<sub>A style keeps the grammar of an edit, never the reference's words, music, logo or faces. Use it for your own videos.</sub>
+
 <a id="voices"></a>
 
 ## 🎙️ Voices: yours, free on your laptop, or hosted
@@ -274,6 +290,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 · Research | [find-ideas](skills/1-research/find-ideas/SKILL.md) | Finds proven reels to adapt (3× their creator's median), reads saved inspiration and suggests what to make next |
 | 2 · Script | [write-script](skills/2-scripting/write-script/SKILL.md) | Copies the proven hook, adds alternatives to test, writes one shared body in your voice and hands over a filmable brief |
+| 3 · Style | [capture-style](skills/3-editing/capture-style/SKILL.md) | Learns the editing style of reference videos and saves it under a name that `edit-video` follows |
 | 3 · Clip | [clip-stream](skills/3-editing/clip-stream/SKILL.md) | Finds the best moments in a long stream or VOD and cuts the ones you keep into 9:16 clips |
 | 3 · Edit | [edit-video](skills/3-editing/edit-video/SKILL.md) + a style | Cuts your takes or builds the animated video, adds captions, sound and motion graphics, and reviews the actual export |
 | 4 · Publish & learn | [publish-and-analyze](skills/4-publish-and-learn/publish-and-analyze/SKILL.md) | Exports at full quality, picks a real-frame cover, schedules after your approval and compares results |
@@ -335,7 +352,7 @@ with OAuth ([connection guide](https://www.favstash.app/docs/ai-connect)).
 <details>
 <summary>Install as a Claude plugin</summary>
 
-This repository is also a Claude plugin, `favstash-creator-skills`, with all sixteen
+This repository is also a Claude plugin, `favstash-creator-skills`, with all seventeen
 skills and the FavStash connector. Load it in Claude Code for one session:
 
 ```bash

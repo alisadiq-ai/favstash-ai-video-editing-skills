@@ -1,0 +1,6 @@
+interface:
+  display_name: "Capture Style"
+  short_description: "Turn reference videos into a named editing style you can reuse"
+  default_prompt: "Use $capture-style to learn the editing style of these reference videos, save it under a name, and prove it with a short test on my footage."
+policy:
+  allow_implicit_invocation: true

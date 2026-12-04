@@ -15,6 +15,7 @@
     "cut-clips": "node skills/3-editing/clip-stream/scripts/cut-clips.mjs",
     "watch-live": "node skills/3-editing/clip-stream/scripts/watch-live.mjs",
     "index-broll": "node skills/3-editing/edit-video/scripts/index-broll.mjs",
+    "measure-style": "python3 skills/3-editing/capture-style/scripts/measure_style.py",
     "analyze-reference": "node skills/3-editing/edit-video/scripts/reference-analyze.mjs",
     "scaffold-glass": "node skills/3-styles-on-camera/adaptive-glass/scripts/scaffold-glass.mjs",
     "sfx-sync": "node skills/3-editing/edit-video/scripts/sfx-sync.mjs",
