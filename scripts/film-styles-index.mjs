@@ -16,15 +16,19 @@ const GROUPS = {
   "14-instruments": "Instruments & evidence", "15-data-maps": "Data & maps",
 };
 const START = "<!-- film-looks:start -->";
-// One still per style, drawn in code from its STYLE.md: preview.webp beside it. The index shows
-// them as a grid above each group's table: inside a table GitHub shrinks images to fit the text.
+// One still per style, drawn in code from its STYLE.md: preview.webp beside it, shown in the style's
+// own row. The index uses HTML tables because only an HTML cell can hold a width: in a Markdown
+// table GitHub squeezes the picture to make room for the text.
 const PREVIEW = "preview.webp";
-const THUMB = 150;
-const PER_ROW = 5;
+const THUMB = 140;
 const END = "<!-- film-looks:end -->";
 
 const cell = (text) => text.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 const firstSentence = (text) => (text.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? text).trim();
+// GitHub reads no Markdown inside an HTML table, so escape the text and carry over its bold and italics.
+const html = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>");
+const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 async function parse(file) {
   const text = await fs.readFile(file, "utf8");
@@ -57,27 +61,19 @@ export async function build() {
     previews += rows.filter((r) => r.preview).length;
     rows.sort((a, b) => a.title.localeCompare(b.title));
     index.push(`## ${label}`, "");
-    const stills = rows.filter((r) => r.preview);
-    if (stills.length) {
-      const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-      index.push("<table>");
-      for (let i = 0; i < stills.length; i += PER_ROW) {
-        index.push("<tr>");
-        for (const r of stills.slice(i, i + PER_ROW)) {
-          const href = `${group}/${r.folder}`;
-          index.push(`<td align="center" valign="top" width="${100 / PER_ROW}%"><a href="${href}/STYLE.md"><img src="${href}/${PREVIEW}" width="${THUMB}" alt="${attr(r.title)}: one frame drawn in this style" /></a><br /><sub>${r.title}</sub></td>`);
-        }
-        index.push("</tr>");
-      }
-      index.push("</table>", "");
+    // One row per style: its name (and folder), what it looks like, what it's good for, and a frame of it.
+    const shown = rows.some((r) => r.preview);
+    index.push("<table>", `<tr><th align="left">Style</th><th align="left">What it looks like</th><th align="left">Good for</th>${shown ? `<th width="${THUMB + 10}">Preview</th>` : ""}</tr>`);
+    for (const r of rows) {
+      const href = `${group}/${r.folder}`;
+      const still = r.preview ? `<a href="${href}/STYLE.md"><img src="${href}/${PREVIEW}" width="${THUMB}" alt="${attr(r.title)}: one frame drawn in this style" /></a>` : "";
+      index.push(`<tr><td valign="top"><a href="${href}/STYLE.md"><b>${html(r.title)}</b></a><br /><sub><code>${r.folder}</code></sub></td><td valign="top">${html(r.look)}</td><td valign="top">${html(r.good)}</td>${shown ? `<td width="${THUMB + 10}">${still}</td>` : ""}</tr>`);
     }
-    index.push("| Style | Folder | What it looks like | Good for |", "|---|---|---|---|");
-    for (const r of rows) index.push(`| ${r.title} | [\`${r.folder}\`](${group}/${r.folder}/STYLE.md) | ${r.look} | ${r.good} |`);
-    index.push("");
+    index.push("</table>", "");
     table.push(`| ${label} | ${rows.map((r) => `[${r.title}](skills/3-styles-animated/film-styles/styles/${group}/${r.folder}/STYLE.md)`).join(", ")} |`);
     count += rows.length;
   }
-  if (previews) index.splice(intro, 0, "Each picture is one frame an agent drew in code from that style's `STYLE.md`: a sample, not a finished video. Click one to open the style.", "");
+  if (previews) index.splice(intro, 0, "Each preview is one frame an agent drew in code from that style's `STYLE.md`: a sample, not a finished video. Click a style or its preview to open it.", "");
   return { index: index.join("\n"), table: table.join("\n"), count };
 }
 
