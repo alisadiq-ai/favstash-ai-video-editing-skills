@@ -68,7 +68,10 @@ what you'll see.
   of `beats.md` say when; listen to say what (pop, whoosh, tick, typing, riser).
   A run of hits every 0.1–0.2 s is usually typing or a counter ticking.
 - Music bed: `bed_db` says how far under the voice it sits between lines (about
-  −10 to −20 dB is a bed you can hear, −30 or lower is near silence).
+  −10 to −20 dB is a bed you can hear, −30 or lower is near silence). It is the
+  level of whatever fills the pauses, so listen before calling it music: room
+  tone in a compressed talking head, or loose word times, can read −5 to −15 dB
+  with no music at all.
 - Voice: processing (dry, compressed, room), breaths kept or cut, pace.
 
 ## Ending

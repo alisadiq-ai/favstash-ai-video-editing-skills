@@ -235,14 +235,14 @@ then cut the ones I keep with my facecam on top.
 
 ## 🎯 Capture a style
 
-[`capture-style`](skills/3-editing/capture-style/SKILL.md) learns how a video is edited and saves it as a style you can name and reuse. Give it one to five references (a reel, a few Shorts, a channel's recent videos). It measures the pace, jump cuts and punch-ins, where cuts land against the words, framing, grade, colours and loudness. Your agent then reads the captions, graphics, hook and sound by eye. It writes `styles/<name>/STYLE.md`, proves it with a 15-second test on your own footage, and `edit-video` follows it every time you name it:
+[`capture-style`](skills/3-editing/capture-style/SKILL.md) learns how a video is edited and saves it as a style you can name and reuse. Give it one to five references (a reel, a few Shorts, a channel's recent videos). It measures the pace, jump cuts and punch-ins, where cuts land against the words and lines, camera moves, where text sits, framing, grade, colours, loudness, sound hits and the music bed. Your agent then reads the captions, graphics, hook and sound by eye. For an animated or character series it also captures the cast, sets and camera, ready to rebuild with `blender-director` or `cartoon-character`. It writes `styles/<name>/STYLE.md`, proves it with a 15-second test on your own footage, and `edit-video` follows it every time you name it:
 
 ```text
 Use $capture-style to learn the editing style of these three reels, call it punchy-talker,
 and show me a 15-second test on my footage.
 ```
 
-<sub>A style keeps the grammar of an edit, never the reference's words, music, logo or faces. Use it for your own videos.</sub>
+<sub>A style learned from someone else keeps the grammar of an edit, never their words, music, logo, characters or faces. Use it for your own videos. Rebuilding a channel's own cast needs the owner's files or their OK.</sub>
 
 <a id="voices"></a>
 

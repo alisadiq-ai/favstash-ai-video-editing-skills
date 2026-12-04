@@ -101,6 +101,7 @@ test("capture-style measures the cuts in a generated video", { skip: !media && "
   await fs.access(path.join(out, "cuts-01.jpg"));
   await fs.access(path.join(out, "beats.md"));
   assert.ok(measure.camera && measure.text, "camera and text measures are written");
+  assert.equal(measure.kind_guessed, true, "without --kind the picture kind is marked as a guess");
 
   // An edit's own cut list replaces the picture's cuts; a hidden cut is reported but not counted.
   const cutList = path.join(temporary, "cuts.json");
@@ -119,6 +120,7 @@ test("capture-style measures the cuts in a generated video", { skip: !media && "
   const kindMeasure = JSON.parse(await fs.readFile(path.join(animated, "measure.json"), "utf8"));
   assert.equal(kindMeasure.kind, "animated");
   assert.equal(kindMeasure.face_reliable, false);
+  assert.equal(kindMeasure.kind_guessed, false);
 
   const stills = path.join(temporary, "stills");
   const grabbed = run(script, ["grab", video, "--at", "0.5,2.0", "--out", stills]);
@@ -188,7 +190,7 @@ test("capture-style judges light per shot against the references' range and read
   const compared = run(script, ["compare", "--style", style, "--measure", night, "--json", report]);
   assert.equal(compared.status, 0, compared.stderr);
   const rows = JSON.parse(await fs.readFile(report, "utf8")).rows;
-  assert.match(rows.find((row) => row.label.startsWith("brightness")).verdict, /ok \(his scene range\)/);
+  assert.match(rows.find((row) => row.label.startsWith("brightness")).verdict, /ok \(each scene in range\)/);
 
   // Too dark for most of its length: flagged, with the shots named.
   const dark = path.join(temporary, "dark");
@@ -196,7 +198,7 @@ test("capture-style judges light per shot against the references' range and read
   await fs.writeFile(path.join(dark, "measure.json"), JSON.stringify(ref("dark.mp4", [12, 14, 15, 60, 62])));
   const darkReport = path.join(temporary, "dark-report.json");
   const flagged = run(script, ["compare", "--style", style, "--measure", path.join(dark, "measure.json"), "--json", darkReport]);
-  assert.match(flagged.stdout, /brightness: 60% of the time below his range 30\.\.65 \(shots at 0\.0, 2\.0, 4\.0 s\)/);
+  assert.match(flagged.stdout, /brightness: 60% of the time below the references' range 30\.\.65 \(shots at 0\.0, 2\.0, 4\.0 s\)/);
   assert.equal(JSON.parse(await fs.readFile(darkReport, "utf8")).scenes["grade.mean_l"].outside[0].side, "below");
 });
 
