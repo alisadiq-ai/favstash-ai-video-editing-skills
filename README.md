@@ -21,9 +21,9 @@
 
 <p align="center">
   <br />
-  <a href="#install"><strong>Install in one prompt »</strong></a>
-  <br /><br />
-  <a href="skills/3-styles-animated/film-styles/styles/README.md"><strong>Browse all 99 film looks »</strong></a>
+  <a href="#install"><img src="assets/readme/button-install.svg" alt="Install in one prompt" height="56" /></a>
+  &nbsp;
+  <a href="skills/3-styles-animated/film-styles/styles/README.md"><img src="assets/readme/button-film-looks.svg" alt="Browse all 99 film looks" height="56" /></a>
   <br /><br />
 </p>
 
@@ -71,15 +71,19 @@
 
 <a id="studio"></a>
 
-## FavStash Studio
+## 🛰️ FavStash Studio UI
+
+**See and manage every edit in one place.** Studio is a dashboard on your own
+computer. It opens in the in-app browser of Claude Code or Codex and follows the
+work live from your folders, from brief and script to edit, render and review.
 
 <p align="center">
-  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode, a map of the studio on sample data: the studio in the middle, ten brands around it, each brand's projects, and every video on the outer ring with its stage, from planned and scripting to editing, review and posted" /></a>
+  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode, a map of the studio on sample data: the studio in the middle, ten brands around it, each brand's projects, and every video on the outer ring with a ring that shows its stage" /></a>
+  <br />
+  <sub><b>Show mode</b>, on sample data: your studio in the middle, then each brand, its projects and every video.
+  The ring round a video shows where it is: blue while it's being made, pink when it needs your review,
+  green when it's done. The glowing ones are being edited by an agent right now.</sub>
 </p>
-
-**Watch your agents make every reel.** Studio is a dashboard on your own computer.
-It opens in the in-app browser of Claude Code or Codex and follows the work live
-from your folders, from brief and script to edit, render and review.
 
 <table>
   <tr>
@@ -88,7 +92,7 @@ from your folders, from brief and script to edit, render and review.
   </tr>
 </table>
 
-- **Show mode** maps the whole studio on a second screen: brands, their projects and every video, with live edits glowing. Hover any brand or project to follow its branch.
+- **Show mode** puts that map on a second screen. Hover a brand or project to follow its branch, or open any video from it.
 - **Library** keeps every reel you've made, by brand and status. **Storage** shows what can be cleared once a post is live.
 - **Private**: it runs on localhost, only reads your folders and never deletes anything itself.
 
@@ -344,7 +348,7 @@ flowchart LR
 | 3 · Edit | [edit-video](skills/3-editing/edit-video/SKILL.md) + a style | Cuts your takes or builds the animated video, adds captions, sound and motion graphics, and reviews the actual export |
 | 4 · Publish & learn | [publish-and-analyze](skills/4-publish-and-learn/publish-and-analyze/SKILL.md) | Exports at full quality, picks a real-frame cover, schedules after your approval and compares results |
 
-[![Complete your loop: 1 Save, ideas from your Stash; 2 Edit, your agent edits with these skills; 3 Post, FavStash schedules and runs your calendar; 4 Learn, analytics feed the next reel](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
+[![Complete your loop: 1 Know what to make, proven reels from your Stash and Radar, why they worked and a script built to convert; 2 Edit, your agent edits with these skills and you watch it live in Studio; 3 Post, FavStash schedules Instagram, TikTok, YouTube and LinkedIn; 4 Learn, analytics pick the next idea to test](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
 
 <a id="compare"></a>
 
@@ -355,7 +359,7 @@ Every skill works on its own. [FavStash](https://www.favstash.app/?utm_source=gi
 | | Skills only | Skills + FavStash |
 | --- | --- | --- |
 | **Cost** | Free and open source (Apache-2.0) | The skills stay free; FavStash [plans](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-pricing#pricing) |
-| **Research** | Finds proven reels to adapt | Also reads the reels you saved to your stash |
+| **Research** | Finds proven reels to adapt | Also reads the reels you saved, and Radar (early access) finds reels beating their creator's usual views |
 | **Script and edit** | Runs on your laptop | Same |
 | **Publishing** | You get a local file to post yourself | Schedules to Instagram, TikTok, YouTube or LinkedIn after you approve |
 | **Learning** | You compare results by hand | Analytics compare your posts and pick the next test |
