@@ -3,7 +3,24 @@
 Film looks grouped by what the picture looks like. Every style makes a 9:16 reel or a 16:9
 YouTube video: open its `STYLE.md` for both formats. Name a style by its name or its folder.
 
+Each picture is one frame an agent drew in code from that style's `STYLE.md`: a sample, not a finished video. Click one to open the style.
+
 ## Edit & documentary
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/newsreel/STYLE.md"><img src="01-edit-documentary/newsreel/preview.webp" width="150" alt="1920s Newsreel: one frame drawn in this style" /></a><br /><sub>1920s Newsreel</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/news-package/STYLE.md"><img src="01-edit-documentary/news-package/preview.webp" width="150" alt="Broadcast News Package: one frame drawn in this style" /></a><br /><sub>Broadcast News Package</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/caption-news/STYLE.md"><img src="01-edit-documentary/caption-news/preview.webp" width="150" alt="Caption News: one frame drawn in this style" /></a><br /><sub>Caption News</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/kino-montage/STYLE.md"><img src="01-edit-documentary/kino-montage/preview.webp" width="150" alt="Constructivist Montage: one frame drawn in this style" /></a><br /><sub>Constructivist Montage</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/countdown/STYLE.md"><img src="01-edit-documentary/countdown/preview.webp" width="150" alt="Live Countdown Split-screen: one frame drawn in this style" /></a><br /><sub>Live Countdown Split-screen</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/telestrator/STYLE.md"><img src="01-edit-documentary/telestrator/preview.webp" width="150" alt="Sports Telestrator: one frame drawn in this style" /></a><br /><sub>Sports Telestrator</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/city-symphony/STYLE.md"><img src="01-edit-documentary/city-symphony/preview.webp" width="150" alt="Time-lapse Symphony: one frame drawn in this style" /></a><br /><sub>Time-lapse Symphony</sub></td>
+<td align="center" valign="top" width="20%"><a href="01-edit-documentary/visual-investigation/STYLE.md"><img src="01-edit-documentary/visual-investigation/preview.webp" width="150" alt="Visual Investigation: one frame drawn in this style" /></a><br /><sub>Visual Investigation</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -18,6 +35,16 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Painting & illustration
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="02-painting/colored-pencil/STYLE.md"><img src="02-painting/colored-pencil/preview.webp" width="150" alt="Colored-Pencil Science Illustration: one frame drawn in this style" /></a><br /><sub>Colored-Pencil Science Illustration</sub></td>
+<td align="center" valign="top" width="20%"><a href="02-painting/crayon-book/STYLE.md"><img src="02-painting/crayon-book/preview.webp" width="150" alt="Crayon Picture Book: one frame drawn in this style" /></a><br /><sub>Crayon Picture Book</sub></td>
+<td align="center" valign="top" width="20%"><a href="02-painting/impasto/STYLE.md"><img src="02-painting/impasto/preview.webp" width="150" alt="Impasto Oil Painting: one frame drawn in this style" /></a><br /><sub>Impasto Oil Painting</sub></td>
+<td align="center" valign="top" width="20%"><a href="02-painting/urban-sketch/STYLE.md"><img src="02-painting/urban-sketch/preview.webp" width="150" alt="Urban Sketch · Pen &amp; Wash: one frame drawn in this style" /></a><br /><sub>Urban Sketch · Pen & Wash</sub></td>
+<td align="center" valign="top" width="20%"><a href="02-painting/watercolor/STYLE.md"><img src="02-painting/watercolor/preview.webp" width="150" alt="Watercolor Brush: one frame drawn in this style" /></a><br /><sub>Watercolor Brush</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | Colored-Pencil Science Illustration | [`colored-pencil`](02-painting/colored-pencil/STYLE.md) | A textbook cutaway drawn in layered coloured pencil on warm paper: a simple 3D world is rendered as hatching that sticks to its surfaces, gets coloured in as the camera arrives, and opens pencilled magnifier rings onto what is too small or too hidden to see. | Natural-science cutaways, how a body or plant works inside, earth and geology layers, hidden infrastructure under a street, picture-book explainers for families. |
@@ -27,6 +54,20 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Watercolor Brush | [`watercolor`](02-painting/watercolor/STYLE.md) | A hand-painted journal page that paints itself: translucent brush strokes with dry-brush flying white on warm cotton paper, hand-written notes beside what is painted, nothing drawn with a vector line. | Nature documentary, travel, science explainers, recipes and processes, field guides, wellness and lifestyle brands. |
 
 ## Sketch & board
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/chalkboard/STYLE.md"><img src="03-sketch-board/chalkboard/preview.webp" width="150" alt="Chalkboard: one frame drawn in this style" /></a><br /><sub>Chalkboard</sub></td>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/marker-paper/STYLE.md"><img src="03-sketch-board/marker-paper/preview.webp" width="150" alt="Marker on Paper: one frame drawn in this style" /></a><br /><sub>Marker on Paper</sub></td>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/one-line/STYLE.md"><img src="03-sketch-board/one-line/preview.webp" width="150" alt="One-line Drawing: one frame drawn in this style" /></a><br /><sub>One-line Drawing</sub></td>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/sketchnote/STYLE.md"><img src="03-sketch-board/sketchnote/preview.webp" width="150" alt="Sketchnote: one frame drawn in this style" /></a><br /><sub>Sketchnote</sub></td>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/stick-explainer/STYLE.md"><img src="03-sketch-board/stick-explainer/preview.webp" width="150" alt="Stick-figure Explainer: one frame drawn in this style" /></a><br /><sub>Stick-figure Explainer</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/ipad-sketch/STYLE.md"><img src="03-sketch-board/ipad-sketch/preview.webp" width="150" alt="Tablet Sketch Explainer: one frame drawn in this style" /></a><br /><sub>Tablet Sketch Explainer</sub></td>
+<td align="center" valign="top" width="20%"><a href="03-sketch-board/whiteboard/STYLE.md"><img src="03-sketch-board/whiteboard/preview.webp" width="150" alt="Whiteboard Explainer: one frame drawn in this style" /></a><br /><sub>Whiteboard Explainer</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -40,6 +81,20 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Traditional crafts
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/ink-wash/STYLE.md"><img src="04-traditional-crafts/ink-wash/preview.webp" width="150" alt="Chinese Ink Wash: one frame drawn in this style" /></a><br /><sub>Chinese Ink Wash</sub></td>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/gilded-illumination/STYLE.md"><img src="04-traditional-crafts/gilded-illumination/preview.webp" width="150" alt="Gilded Illumination: one frame drawn in this style" /></a><br /><sub>Gilded Illumination</sub></td>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/paper-lantern/STYLE.md"><img src="04-traditional-crafts/paper-lantern/preview.webp" width="150" alt="Paper-cut Lightbox: one frame drawn in this style" /></a><br /><sub>Paper-cut Lightbox</sub></td>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/papercut-red/STYLE.md"><img src="04-traditional-crafts/papercut-red/preview.webp" width="150" alt="Red Paper-cut: one frame drawn in this style" /></a><br /><sub>Red Paper-cut</sub></td>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/shadow-puppet/STYLE.md"><img src="04-traditional-crafts/shadow-puppet/preview.webp" width="150" alt="Shadow Puppetry: one frame drawn in this style" /></a><br /><sub>Shadow Puppetry</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/stained-glass/STYLE.md"><img src="04-traditional-crafts/stained-glass/preview.webp" width="150" alt="Stained Glass: one frame drawn in this style" /></a><br /><sub>Stained Glass</sub></td>
+<td align="center" valign="top" width="20%"><a href="04-traditional-crafts/ukiyoe/STYLE.md"><img src="04-traditional-crafts/ukiyoe/preview.webp" width="150" alt="Ukiyo-e: one frame drawn in this style" /></a><br /><sub>Ukiyo-e</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | Chinese Ink Wash | [`ink-wash`](04-traditional-crafts/ink-wash/STYLE.md) | Xieyi ink painting on rice paper, animated: blank paper is space, one brushstroke is a mountain, a wave, a gesture or a cut. | Heritage and craft brands, poetry and quotes, history stories, tea and calm products, meditative pieces, martial-arts tales. |
@@ -51,6 +106,21 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Ukiyo-e | [`ukiyoe`](04-traditional-crafts/ukiyoe/STYLE.md) | Edo-period woodblock prints brought to life: flat colour blocks, carved ink lines, bokashi skies, paper you can feel, and a camera that moves over the print like an unrolling handscroll. | Travel stories, Japanese culture and craft, poetry, one place through the seasons, a product seen in many homes, a history in stations. |
 
 ## Print
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="05-print/engraving/STYLE.md"><img src="05-print/engraving/preview.webp" width="150" alt="Copperplate Engraving: one frame drawn in this style" /></a><br /><sub>Copperplate Engraving</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/halftone-dossier/STYLE.md"><img src="05-print/halftone-dossier/preview.webp" width="150" alt="Halftone Dossier: one frame drawn in this style" /></a><br /><sub>Halftone Dossier</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/pop-art/STYLE.md"><img src="05-print/pop-art/preview.webp" width="150" alt="Pop Art: one frame drawn in this style" /></a><br /><sub>Pop Art</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/printed-long-take/STYLE.md"><img src="05-print/printed-long-take/preview.webp" width="150" alt="Printed Long Take: one frame drawn in this style" /></a><br /><sub>Printed Long Take</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/risograph/STYLE.md"><img src="05-print/risograph/preview.webp" width="150" alt="Risograph Print: one frame drawn in this style" /></a><br /><sub>Risograph Print</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="05-print/silkscreen-poster/STYLE.md"><img src="05-print/silkscreen-poster/preview.webp" width="150" alt="Silkscreen Travel Poster: one frame drawn in this style" /></a><br /><sub>Silkscreen Travel Poster</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/vintage-collage/STYLE.md"><img src="05-print/vintage-collage/preview.webp" width="150" alt="Vintage Engraving Collage: one frame drawn in this style" /></a><br /><sub>Vintage Engraving Collage</sub></td>
+<td align="center" valign="top" width="20%"><a href="05-print/woodcut/STYLE.md"><img src="05-print/woodcut/preview.webp" width="150" alt="Woodcut Print: one frame drawn in this style" /></a><br /><sub>Woodcut Print</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -65,6 +135,21 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Graphic & type
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/spy-titles/STYLE.md"><img src="06-graphic-type/spy-titles/preview.webp" width="150" alt="60s Spy Title Sequence: one frame drawn in this style" /></a><br /><sub>60s Spy Title Sequence</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/art-deco/STYLE.md"><img src="06-graphic-type/art-deco/preview.webp" width="150" alt="Art Deco: one frame drawn in this style" /></a><br /><sub>Art Deco</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/bauhaus-shapes/STYLE.md"><img src="06-graphic-type/bauhaus-shapes/preview.webp" width="150" alt="Bauhaus Shapes: one frame drawn in this style" /></a><br /><sub>Bauhaus Shapes</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/pictogram-motion/STYLE.md"><img src="06-graphic-type/pictogram-motion/preview.webp" width="150" alt="Pictogram Motion: one frame drawn in this style" /></a><br /><sub>Pictogram Motion</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/flat-space-explainer/STYLE.md"><img src="06-graphic-type/flat-space-explainer/preview.webp" width="150" alt="Scale Zoom Explainer: one frame drawn in this style" /></a><br /><sub>Scale Zoom Explainer</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/silhouette-rhythm/STYLE.md"><img src="06-graphic-type/silhouette-rhythm/preview.webp" width="150" alt="Silhouette Rhythm: one frame drawn in this style" /></a><br /><sub>Silhouette Rhythm</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/swiss-motion/STYLE.md"><img src="06-graphic-type/swiss-motion/preview.webp" width="150" alt="Swiss Motion Graphics: one frame drawn in this style" /></a><br /><sub>Swiss Motion Graphics</sub></td>
+<td align="center" valign="top" width="20%"><a href="06-graphic-type/text-flash-cuts/STYLE.md"><img src="06-graphic-type/text-flash-cuts/preview.webp" width="150" alt="Text Flash Cuts: one frame drawn in this style" /></a><br /><sub>Text Flash Cuts</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | 60s Spy Title Sequence | [`spy-titles`](06-graphic-type/spy-titles/STYLE.md) | A cut-paper, four-ink opening title sequence for a film that never existed: silhouettes move through sets built out of the credits themselves, every brass stab is a cut, and a title is assembled from the pieces. | Title sequences and event openers, trailers and launch reveals, conference programmes, award nominees, heist-style product stories, mystery explainers. |
@@ -77,6 +162,21 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Text Flash Cuts | [`text-flash-cuts`](06-graphic-type/text-flash-cuts/STYLE.md) | A story told in three colours (red, black and off-white) by full-screen words that flash for a few frames, chapter cards with one giant character, dialogue set on vertical rails that slam in from the edges, and stark one-point-perspective architecture, cut on a strict beat between a few held, slowly pushing images of the characters. | Suspense and drama trailers, title sequences, manifesto films, launch teasers, "five rules" countdowns, poetry and lyric videos. |
 
 ## Line diagrams
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/assembly-line-diagram/STYLE.md"><img src="07-line-diagrams/assembly-line-diagram/preview.webp" width="150" alt="Assembly-Line Diagram: one frame drawn in this style" /></a><br /><sub>Assembly-Line Diagram</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/blueprint/STYLE.md"><img src="07-line-diagrams/blueprint/preview.webp" width="150" alt="Blueprint: one frame drawn in this style" /></a><br /><sub>Blueprint</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/precise-mechanism/STYLE.md"><img src="07-line-diagrams/precise-mechanism/preview.webp" width="150" alt="Color-Coded Mechanism: one frame drawn in this style" /></a><br /><sub>Color-Coded Mechanism</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/teardown/STYLE.md"><img src="07-line-diagrams/teardown/preview.webp" width="150" alt="Exploded Teardown: one frame drawn in this style" /></a><br /><sub>Exploded Teardown</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/instruction-manual/STYLE.md"><img src="07-line-diagrams/instruction-manual/preview.webp" width="150" alt="Instruction Manual Art: one frame drawn in this style" /></a><br /><sub>Instruction Manual Art</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/iso-infographic/STYLE.md"><img src="07-line-diagrams/iso-infographic/preview.webp" width="150" alt="Isometric Infographic: one frame drawn in this style" /></a><br /><sub>Isometric Infographic</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/hardcore-info/STYLE.md"><img src="07-line-diagrams/hardcore-info/preview.webp" width="150" alt="Line-Art Cutaway: one frame drawn in this style" /></a><br /><sub>Line-Art Cutaway</sub></td>
+<td align="center" valign="top" width="20%"><a href="07-line-diagrams/pen-plotter/STYLE.md"><img src="07-line-diagrams/pen-plotter/preview.webp" width="150" alt="Pen Plotter: one frame drawn in this style" /></a><br /><sub>Pen Plotter</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -91,6 +191,19 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Cartoons
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/rubber-hose/STYLE.md"><img src="08-cartoons/rubber-hose/preview.webp" width="150" alt="1930s Rubber Hose Cartoon: one frame drawn in this style" /></a><br /><sub>1930s Rubber Hose Cartoon</sub></td>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/cel-anime-80s/STYLE.md"><img src="08-cartoons/cel-anime-80s/preview.webp" width="150" alt="80s Cel Anime: one frame drawn in this style" /></a><br /><sub>80s Cel Anime</sub></td>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/comic-history/STYLE.md"><img src="08-cartoons/comic-history/preview.webp" width="150" alt="Comic History Cartoon: one frame drawn in this style" /></a><br /><sub>Comic History Cartoon</sub></td>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/manga-panels/STYLE.md"><img src="08-cartoons/manga-panels/preview.webp" width="150" alt="Manga Panels: one frame drawn in this style" /></a><br /><sub>Manga Panels</sub></td>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/midcentury-toon/STYLE.md"><img src="08-cartoons/midcentury-toon/preview.webp" width="150" alt="Mid-century Cartoon: one frame drawn in this style" /></a><br /><sub>Mid-century Cartoon</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="08-cartoons/scifi-toon/STYLE.md"><img src="08-cartoons/scifi-toon/preview.webp" width="150" alt="Sci-Fi Sitcom Toon: one frame drawn in this style" /></a><br /><sub>Sci-Fi Sitcom Toon</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | 1930s Rubber Hose Cartoon | [`rubber-hose`](08-cartoons/rubber-hose/STYLE.md) | Black-and-white hand-inked cartoons where every object is alive and swings to a hot jazz band. | Retro ads, food and drink, jingles and slogans, mascot introductions, kids' lessons, holiday greetings. |
@@ -102,6 +215,15 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Games
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="09-games/pixel-rpg/STYLE.md"><img src="09-games/pixel-rpg/preview.webp" width="150" alt="16-bit Pixel RPG: one frame drawn in this style" /></a><br /><sub>16-bit Pixel RPG</sub></td>
+<td align="center" valign="top" width="20%"><a href="09-games/game-show/STYLE.md"><img src="09-games/game-show/preview.webp" width="150" alt="Game Show Flat: one frame drawn in this style" /></a><br /><sub>Game Show Flat</sub></td>
+<td align="center" valign="top" width="20%"><a href="09-games/hd-2d/STYLE.md"><img src="09-games/hd-2d/preview.webp" width="150" alt="HD-2D: one frame drawn in this style" /></a><br /><sub>HD-2D</sub></td>
+<td align="center" valign="top" width="20%"><a href="09-games/microgame/STYLE.md"><img src="09-games/microgame/preview.webp" width="150" alt="Microgame Frenzy: one frame drawn in this style" /></a><br /><sub>Microgame Frenzy</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | 16-bit Pixel RPG | [`pixel-rpg`](09-games/pixel-rpg/STYLE.md) | A short video that looks, sounds and *behaves* like a mid-90s console role-playing game: 320×180 pixels, a limited indexed palette, text boxes that type, menus, save files, chip music with echo. | Game trailers, year-in-review recaps, career and product timelines, nostalgia pieces, team stats, learning stories told as levelling up. |
@@ -110,6 +232,16 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Microgame Frenzy | [`microgame`](09-games/microgame/STYLE.md) | A rapid-fire party-game video: one command word, a few seconds, one action. | Game trailers, onboarding in steps, "a day in the life" pieces, feature tours, team role introductions, social shorts. |
 
 ## Film & tape
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="10-film-tape/silent-film/STYLE.md"><img src="10-film-tape/silent-film/preview.webp" width="150" alt="1920s Silent Film: one frame drawn in this style" /></a><br /><sub>1920s Silent Film</sub></td>
+<td align="center" valign="top" width="20%"><a href="10-film-tape/ascii-crt/STYLE.md"><img src="10-film-tape/ascii-crt/preview.webp" width="150" alt="ASCII / CRT Terminal: one frame drawn in this style" /></a><br /><sub>ASCII / CRT Terminal</sub></td>
+<td align="center" valign="top" width="20%"><a href="10-film-tape/double-exposure/STYLE.md"><img src="10-film-tape/double-exposure/preview.webp" width="150" alt="Double Exposure: one frame drawn in this style" /></a><br /><sub>Double Exposure</sub></td>
+<td align="center" valign="top" width="20%"><a href="10-film-tape/backrooms/STYLE.md"><img src="10-film-tape/backrooms/preview.webp" width="150" alt="Liminal Found Footage: one frame drawn in this style" /></a><br /><sub>Liminal Found Footage</sub></td>
+<td align="center" valign="top" width="20%"><a href="10-film-tape/scratch-film/STYLE.md"><img src="10-film-tape/scratch-film/preview.webp" width="150" alt="Scratch Film: one frame drawn in this style" /></a><br /><sub>Scratch Film</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -120,6 +252,19 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Scratch Film | [`scratch-film`](10-film-tape/scratch-film/STYLE.md) | Pictures cut by a needle into black film emulsion and tinted with transparent dye: cream lines of light that boil because every drawing is cut again, colour laid in streaky hatching, and a soft halation glow around anything bright. | Things that happen in the dark, night and deep-sea nature, one detail opening onto a whole system, light and bioluminescence, small heroic journeys, music-led poems. |
 
 ## Screens & interfaces
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="11-screens/one-bit-dither/STYLE.md"><img src="11-screens/one-bit-dither/preview.webp" width="150" alt="1-bit Dither: one frame drawn in this style" /></a><br /><sub>1-bit Dither</sub></td>
+<td align="center" valign="top" width="20%"><a href="11-screens/dark-keynote/STYLE.md"><img src="11-screens/dark-keynote/preview.webp" width="150" alt="Dark Tech Keynote: one frame drawn in this style" /></a><br /><sub>Dark Tech Keynote</sub></td>
+<td align="center" valign="top" width="20%"><a href="11-screens/desktop-flythrough/STYLE.md"><img src="11-screens/desktop-flythrough/preview.webp" width="150" alt="Desktop Flythrough: one frame drawn in this style" /></a><br /><sub>Desktop Flythrough</sub></td>
+<td align="center" valign="top" width="20%"><a href="11-screens/living-screencast/STYLE.md"><img src="11-screens/living-screencast/preview.webp" width="150" alt="Living Screencast: one frame drawn in this style" /></a><br /><sub>Living Screencast</sub></td>
+<td align="center" valign="top" width="20%"><a href="11-screens/hologram-hud/STYLE.md"><img src="11-screens/hologram-hud/preview.webp" width="150" alt="Sci-fi Hologram HUD: one frame drawn in this style" /></a><br /><sub>Sci-fi Hologram HUD</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="11-screens/spreadsheet/STYLE.md"><img src="11-screens/spreadsheet/preview.webp" width="150" alt="Spreadsheet Film: one frame drawn in this style" /></a><br /><sub>Spreadsheet Film</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -132,6 +277,16 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Light & lines
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="12-light-lines/circuit-board/STYLE.md"><img src="12-light-lines/circuit-board/preview.webp" width="150" alt="Circuit Board: one frame drawn in this style" /></a><br /><sub>Circuit Board</sub></td>
+<td align="center" valign="top" width="20%"><a href="12-light-lines/firefly-pointillism/STYLE.md"><img src="12-light-lines/firefly-pointillism/preview.webp" width="150" alt="Firefly Pointillism: one frame drawn in this style" /></a><br /><sub>Firefly Pointillism</sub></td>
+<td align="center" valign="top" width="20%"><a href="12-light-lines/flow-field/STYLE.md"><img src="12-light-lines/flow-field/preview.webp" width="150" alt="Flow-field Wind Lines: one frame drawn in this style" /></a><br /><sub>Flow-field Wind Lines</sub></td>
+<td align="center" valign="top" width="20%"><a href="12-light-lines/neon-tubes/STYLE.md"><img src="12-light-lines/neon-tubes/preview.webp" width="150" alt="Neon Tubes: one frame drawn in this style" /></a><br /><sub>Neon Tubes</sub></td>
+<td align="center" valign="top" width="20%"><a href="12-light-lines/oscilloscope-math/STYLE.md"><img src="12-light-lines/oscilloscope-math/preview.webp" width="150" alt="Oscilloscope Math: one frame drawn in this style" /></a><br /><sub>Oscilloscope Math</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | Circuit Board | [`circuit-board`](12-light-lines/circuit-board/STYLE.md) | The subject is drawn as a printed circuit board seen from straight above: the world is copper under green solder mask, routes are traces, places are pads, words are white silkscreen, and what flows (power, water, signals, goods) is light running along the copper. | Energy and grid explainers, supply chains, latency and networking, how a device works, logistics routes, systems explainers on YouTube. |
@@ -141,6 +296,21 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Oscilloscope Math | [`oscilloscope-math`](12-light-lines/oscilloscope-math/STYLE.md) | Mathematics written by one green electron beam on the black glass of an analogue oscilloscope: rotating circles, a trace scrolling from a write head, a formula typed glyph by glyph, all glowing phosphor with a white-hot core. | Maths and physics lessons; signals, audio and electronics; science explainers; "how does this formula behave" pieces; engineering intros; data with a waveform at its heart. |
 
 ## 3D & miniature
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/brick-toy/STYLE.md"><img src="13-3d-miniature/brick-toy/preview.webp" width="150" alt="Brick Toy: one frame drawn in this style" /></a><br /><sub>Brick Toy</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/crayon-world/STYLE.md"><img src="13-3d-miniature/crayon-world/preview.webp" width="150" alt="Crayon World 3D: one frame drawn in this style" /></a><br /><sub>Crayon World 3D</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/glass-product/STYLE.md"><img src="13-3d-miniature/glass-product/preview.webp" width="150" alt="Glass Product Render: one frame drawn in this style" /></a><br /><sub>Glass Product Render</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/isometric-picture-book/STYLE.md"><img src="13-3d-miniature/isometric-picture-book/preview.webp" width="150" alt="Isometric Picture Book: one frame drawn in this style" /></a><br /><sub>Isometric Picture Book</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/lowpoly-island/STYLE.md"><img src="13-3d-miniature/lowpoly-island/preview.webp" width="150" alt="Low-poly Isometric Island: one frame drawn in this style" /></a><br /><sub>Low-poly Isometric Island</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/memphis-diorama/STYLE.md"><img src="13-3d-miniature/memphis-diorama/preview.webp" width="150" alt="Memphis Diorama: one frame drawn in this style" /></a><br /><sub>Memphis Diorama</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/paper-popup/STYLE.md"><img src="13-3d-miniature/paper-popup/preview.webp" width="150" alt="Paper Pop-up Book: one frame drawn in this style" /></a><br /><sub>Paper Pop-up Book</sub></td>
+<td align="center" valign="top" width="20%"><a href="13-3d-miniature/tilt-shift/STYLE.md"><img src="13-3d-miniature/tilt-shift/preview.webp" width="150" alt="Tilt-Shift Miniature: one frame drawn in this style" /></a><br /><sub>Tilt-Shift Miniature</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
@@ -155,6 +325,21 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 
 ## Instruments & evidence
 
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="14-instruments/archive-lighttable/STYLE.md"><img src="14-instruments/archive-lighttable/preview.webp" width="150" alt="Archive Light Table: one frame drawn in this style" /></a><br /><sub>Archive Light Table</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/briefing-board/STYLE.md"><img src="14-instruments/briefing-board/preview.webp" width="150" alt="Engineering Briefing Board: one frame drawn in this style" /></a><br /><sub>Engineering Briefing Board</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/lidar-survey/STYLE.md"><img src="14-instruments/lidar-survey/preview.webp" width="150" alt="LiDAR Survey: one frame drawn in this style" /></a><br /><sub>LiDAR Survey</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/microscope/STYLE.md"><img src="14-instruments/microscope/preview.webp" width="150" alt="Microscope Story: one frame drawn in this style" /></a><br /><sub>Microscope Story</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/dark-documentary/STYLE.md"><img src="14-instruments/dark-documentary/preview.webp" width="150" alt="Radar Sweep Documentary: one frame drawn in this style" /></a><br /><sub>Radar Sweep Documentary</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="14-instruments/satellite-briefing/STYLE.md"><img src="14-instruments/satellite-briefing/preview.webp" width="150" alt="Satellite Briefing: one frame drawn in this style" /></a><br /><sub>Satellite Briefing</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/security-xray/STYLE.md"><img src="14-instruments/security-xray/preview.webp" width="150" alt="Security X-ray: one frame drawn in this style" /></a><br /><sub>Security X-ray</sub></td>
+<td align="center" valign="top" width="20%"><a href="14-instruments/thermal-camera/STYLE.md"><img src="14-instruments/thermal-camera/preview.webp" width="150" alt="Thermal Camera: one frame drawn in this style" /></a><br /><sub>Thermal Camera</sub></td>
+</tr>
+</table>
+
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
 | Archive Light Table | [`archive-lighttable`](14-instruments/archive-lighttable/STYLE.md) | Real archive objects (glass negatives, slides, letters, telegrams, clippings, drawings) lie on a cool, backlit light table. | Brand and company history, archive and museum stories, "what really happened" history videos, anniversaries, product heritage. |
@@ -167,6 +352,19 @@ YouTube video: open its `STYLE.md` for both formats. Name a style by its name or
 | Thermal Camera | [`thermal-camera`](14-instruments/thermal-camera/STYLE.md) | A handheld infrared camera surveys an ordinary scene and shows where the heat is: the world is rendered twice, once as a dark night picture and once as apparent temperature mapped to an iron palette, and a sweeping split line, spot meters, a temperature scale and an alarm colour turn the invisible into evidence. | Building and energy inspection, wildlife at night, machines and electrics, cooking and kitchen science, sport and the body, "where does the heat go" explainers. |
 
 ## Data & maps
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/map-explainer/STYLE.md"><img src="15-data-maps/map-explainer/preview.webp" width="150" alt="3D Map Explainer: one frame drawn in this style" /></a><br /><sub>3D Map Explainer</sub></td>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/pip-simulation/STYLE.md"><img src="15-data-maps/pip-simulation/preview.webp" width="150" alt="Blob Simulation: one frame drawn in this style" /></a><br /><sub>Blob Simulation</sub></td>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/data-physical/STYLE.md"><img src="15-data-maps/data-physical/preview.webp" width="150" alt="Data Physicalization: one frame drawn in this style" /></a><br /><sub>Data Physicalization</sub></td>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/dataviz/STYLE.md"><img src="15-data-maps/dataviz/preview.webp" width="150" alt="Data Storytelling: one frame drawn in this style" /></a><br /><sub>Data Storytelling</sub></td>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/white-model/STYLE.md"><img src="15-data-maps/white-model/preview.webp" width="150" alt="Projection on White Model: one frame drawn in this style" /></a><br /><sub>Projection on White Model</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="20%"><a href="15-data-maps/transit-map/STYLE.md"><img src="15-data-maps/transit-map/preview.webp" width="150" alt="Transit Map: one frame drawn in this style" /></a><br /><sub>Transit Map</sub></td>
+</tr>
+</table>
 
 | Style | Folder | What it looks like | Good for |
 |---|---|---|---|
