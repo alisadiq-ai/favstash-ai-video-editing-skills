@@ -9,7 +9,7 @@ export const manifestAt = directory => path.join(directory, MANIFEST);
 const ignored = new Set([".git", ".dev-private", "node_modules", ".venv"]);
 const internal = new Set(["assets", "audio", "exports", "hf", "input", "previews", "references", "renders", "runtime", "work"]);
 // Studio's own folders inside the workspace: the pack checkout, its runtime, caches and the
-// setup smoke test. Only `.favstash-studio/edits` holds reels.
+// setup smoke test. Reels live in `.favstash-studio/edits` or a brand's `brands/<id>/edits`.
 const hubInternal = new Set(["skills-source", "runtime", "cache", "setup-check"]);
 const skipped = (parent, name) => ignored.has(name) || (path.basename(parent) === ".favstash-studio" && hubInternal.has(name));
 const keyFor = value => createHash("sha256").update(value).digest("hex").slice(0, 24);

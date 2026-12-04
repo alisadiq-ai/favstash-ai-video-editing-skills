@@ -12,7 +12,9 @@ for a small revision. Resolve `<skill>` to the directory containing this skill's
 node <skill>/scripts/new-edit.mjs --workspace /path/to/project --slug topic
 ```
 
-This creates `.favstash-studio/edits/YYYY-MM-DD-HHMMSS-topic-<id>/` with `input/`,
+This creates `.favstash-studio/edits/YYYY-MM-DD-HHMMSS-topic-<id>/`, or with
+`--brand <id>` for a brand that has a `brands/<id>/` folder,
+`brands/<id>/edits/YY-MM-month/YYYY-MM-DD-HHMMSS-topic-<id>/`. Either way it has `input/`,
 `references/`, `analysis/`, `assets/`, `work/`, `previews/`, `exports/`, `reports/`,
 a small `edit.json` and an empty `asset-ledger.json`. No installation, style
 selection or separate setup is required. Resume the existing run for revisions.

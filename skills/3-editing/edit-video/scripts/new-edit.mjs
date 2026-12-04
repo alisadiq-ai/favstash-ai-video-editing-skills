@@ -23,7 +23,27 @@ for (const [label, value] of Object.entries({ brand, project })) {
 if ((agent !== undefined || session !== undefined) && (!["claude-code", "codex"].includes(agent) || typeof session !== "string" || !session.trim())) {
   throw new Error("Use --agent claude-code or codex with the exact --session id");
 }
-const edits = path.join(studioPath(workspace), "edits");
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+// A reel for a brand that has its own folder lives with that brand, by month, so it stays
+// beside the brand's rules and moves with the creator's private brands repository.
+async function editsRoot() {
+  if (brand !== undefined) {
+    const folder = path.join(workspace, "brands", brand);
+    const isBrand = await fs.lstat(path.join(folder, "studio.json")).then(info => info.isFile(), error => {
+      if (error.code === "ENOENT" || error.code === "ENOTDIR") return false;
+      throw error;
+    });
+    if (isBrand) {
+      const now = new Date();
+      const month = `${String(now.getFullYear()).slice(2)}-${String(now.getMonth() + 1).padStart(2, "0")}-${MONTHS[now.getMonth()]}`;
+      return path.join(folder, "edits", month);
+    }
+  }
+  return path.join(studioPath(workspace), "edits");
+}
+
+const edits = await editsRoot();
 await fs.mkdir(edits, { recursive: true });
 
 let edit;

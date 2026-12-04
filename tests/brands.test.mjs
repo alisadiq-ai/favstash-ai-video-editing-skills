@@ -6,9 +6,11 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { brandContext, findStyle } from "../skills/3-editing/edit-video/lib/brands.mjs";
+import { scan } from "../studio/lib/workspace.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const brandScript = path.join(root, "skills", "3-editing", "edit-video", "scripts", "brand.mjs");
+const studioCli = path.join(root, "studio", "bin", "studio.mjs");
 
 test("brands resolve most specific first and stay out of the studio", async (context) => {
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "favstash-brands-"));
@@ -51,6 +53,39 @@ test("brands resolve most specific first and stay out of the studio", async (con
   assert.throws(() => brand("new", "Bad ID", "--name", "x"));
   assert.throws(() => brand("new", "loop", "--name", "Loop", "--extends", "missing"));
   assert.match((await fs.readFile(path.join(workspace, "brands", "README.md"), "utf8")), /private Git/);
+});
+
+test("a brand's new reels live in the brand's own edits folder, by month", async (context) => {
+  const workspace = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "favstash-brand-edits-")));
+  context.after(async () => fs.rm(workspace, { recursive: true, force: true }));
+  const brand = (...args) => execFileSync(process.execPath, [brandScript, ...args, "--workspace", workspace], { encoding: "utf8" });
+  const studio = (...args) => execFileSync(process.execPath, [studioCli, ...args, "--workspace", workspace], { encoding: "utf8", stdio: "pipe" }).trim();
+  brand("init");
+  brand("new", "main-show", "--name", "Main Show");
+  studio("init");
+
+  const now = new Date();
+  const month = `${String(now.getFullYear()).slice(2)}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.toLocaleString("en-US", { month: "long" }).toLowerCase()}`;
+  const reel = studio("new", "First hook", "--brand", "main-show");
+  assert.equal(path.dirname(reel), path.join(workspace, "brands", "main-show", "edits", month));
+  studio("stage", "edit", "--edit", reel);
+  assert.equal(JSON.parse(await fs.readFile(path.join(reel, "studio.json"), "utf8")).stage, "edit");
+
+  // A brand without a folder keeps the workspace's own edits directory.
+  const loose = studio("new", "Loose", "--brand", "elsewhere");
+  assert.equal(path.dirname(loose), path.join(workspace, ".favstash-studio", "edits"));
+
+  // A folder moved in from before Studio has no reel manifest, so the CLI never writes to it.
+  const old = path.join(workspace, "brands", "main-show", "edits", "26-01-january", "old-run");
+  await fs.mkdir(old, { recursive: true });
+  await fs.writeFile(path.join(old, "edit.json"), "{}");
+  assert.throws(() => studio("stage", "ready", "--edit", old));
+  assert.deepEqual(await fs.readdir(old), ["edit.json"]);
+
+  const found = await scan(workspace);
+  assert.deepEqual(found.faults, []);
+  assert.deepEqual(found.reels.map(item => item.brand).sort(), ["elsewhere", "main-show"]);
+  assert.ok(found.brands.some(item => item.id === "main-show" && item.name === "Main Show"));
 });
 
 test("the leak guard blocks a brand's names from public commits", async (context) => {

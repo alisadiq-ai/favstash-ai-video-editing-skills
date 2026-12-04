@@ -38,12 +38,26 @@ const { values, positionals } = parseArgs({
 });
 const [command, operand, extra] = positionals;
 
+// Managed reels live in the workspace's edits directory or in a brand's own edits folder.
+async function editRoots(workspace) {
+  const roots = [path.join(hub(workspace), "edits")];
+  for (const entry of await directories(path.join(workspace, "brands"))) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    const root = await fs.realpath(path.join(workspace, "brands", entry.name, "edits")).catch(() => null);
+    if (root) roots.push(root);
+  }
+  return roots;
+}
+
 async function editPath(workspace) {
   const edit = await fs.realpath(path.resolve(workspace, values.edit ?? process.cwd()));
-  const root = path.join(hub(workspace), "edits");
-  if (edit === root || !isWithin(root, edit)) throw new Error("Use a new managed reel from the workspace’s edits directory");
+  if (!(await editRoots(workspace)).some(root => edit !== root && isWithin(root, edit))) {
+    throw new Error("Use a managed reel from the workspace’s edits directory or a brand’s edits folder");
+  }
   return edit;
 }
+
+const brandFolder = (workspace, id) => fs.lstat(path.join(workspace, "brands", id, "studio.json")).then(info => info.isFile(), () => false);
 
 async function update(workspace) {
   const edit = await editPath(workspace);
@@ -136,10 +150,13 @@ async function main() {
   if (command === "new") {
     if (!operand?.trim()) throw new Error("Give the reel a title");
     const script = fileURLToPath(new URL("../../skills/3-editing/edit-video/scripts/new-edit.mjs", import.meta.url));
-    // The standalone skill allocates an exclusive run directory.
-    const root = path.join(hub(workspace), "edits");
-    await fs.mkdir(root, { recursive: true });
-    if (await fs.realpath(root) !== root) throw new Error("Managed edits cannot be a symlink");
+    // The standalone skill allocates an exclusive run directory: in the brand's folder when
+    // the brand has one, otherwise in the workspace's own edits directory.
+    if (values.brand === undefined || !(await brandFolder(workspace, values.brand))) {
+      const root = path.join(hub(workspace), "edits");
+      await fs.mkdir(root, { recursive: true });
+      if (await fs.realpath(root) !== root) throw new Error("Managed edits cannot be a symlink");
+    }
     const args = [script, "--workspace", workspace, "--slug", operand];
     if (values.brand !== undefined) args.push("--brand", values.brand);
     if (values.project !== undefined) args.push("--project", values.project);
