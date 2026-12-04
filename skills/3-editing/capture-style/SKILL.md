@@ -66,6 +66,12 @@ styles/<name>/cast/                            character and set sheets, models,
 .favstash-studio/style-evidence/<name>/<ref>/  analysis copies, measures, sheets, beats (private)
 ```
 
+When the workspace has a `brands/` folder, `styles/` above means the brand's own
+`brands/<brand>/styles/` for a look one account uses, or `brands/_house/styles/`
+for one every brand may use; never the studio's tracked files. Ask which when
+it's unclear. To make it the brand's default, set `defaultStyle` in its
+`studio.json`.
+
 ## 2. Measure each reference
 
 Needs Python 3.10+, `numpy`, `opencv-python` and FFmpeg
