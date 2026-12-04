@@ -62,5 +62,5 @@ manifest in a fresh project folder as described in the contract and use its
 edit, skip the project field. Use `npm run studio -- scan --root <path>` to
 survey existing folders read-only. Studio's Storage screen also runs a dry
 scan of declared files. `npm run studio -- summary --json` prints counts only (in progress,
-review, ready, scheduled, posted) for the FavStash doctor; it reads nothing
-outside an initialized workspace.
+review, ready, scheduled, posted); it reads nothing outside an initialized
+workspace.

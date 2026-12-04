@@ -19,6 +19,9 @@ first and explain it that way:
   and `<workspace>`. It stays current with `npm run update` and syncs with
   FavStash; the user's brands live in `brands/`, their own private repository
   (step 6). Never suggest a fork or a one-time copy: both stop getting updates.
+  When the user opened you in an empty folder made for this, such as the
+  **FavStash videos** folder from FavStash's AI Edit page, that folder is the
+  studio: clone into it, so checks run there find the skills.
 - **Skills inside an existing project.** When the user wants to keep working in an
   existing creator folder, use `<workspace>/.favstash-studio/skills-source` as
   `<pack>` and install the skills into the project (step 3). Installed copies
@@ -179,10 +182,10 @@ handshake; the host still needs its own read-only call after a reload. For SSH,
 containers and other headless cases, follow the [CLI guide](https://www.favstash.app/cli.md).
 
 Once the media tools from step 4 work, run
-`favstash doctor --editing --workspace "<workspace>"` (CLI 0.7.0 or newer). It
-shows this computer on the user's **AI Edit** page in FavStash, ready to edit or
-what's missing, and sends only availability and version numbers: never paths,
-names or error text.
+`favstash doctor --editing --workspace "<workspace>" --pack "<pack>"` (CLI 0.7.0
+or newer). It shows this computer on the user's **AI Edit** page in FavStash,
+ready to edit or what's missing, and sends only availability and version
+numbers: never paths, names or error text.
 
 **For other hosts,** follow [FavStash's agent install guide](https://www.favstash.app/INSTALL_FOR_AGENTS.md)
 and its host-specific remote MCP and OAuth steps. Do not guess one configuration
@@ -239,8 +242,7 @@ An empty workspace shows a short welcome; `node "<pack>/studio/bin/studio.mjs" d
 shows reels moving on their own. Studio writes only inside
 `<workspace>/.favstash-studio/`. If the user wants to see edits made before
 Studio, add each folder read-only with `library <folder>`; never move, rename or
-write into those folders. `summary --json` prints counts only, which
-`favstash doctor --editing` shares with the AI Edit page.
+write into those folders. `summary --json` prints counts only.
 
 ## 8. Hand off a ready workspace
 
