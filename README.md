@@ -66,7 +66,7 @@
 <br />
 
 <p align="center">
-  <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame drawn by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad and five talking-head styles" /></a>
+  <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame made by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad, a 3D In this town story reel, a 16-bit pixel RPG battle, a Blender cartoon and two talking-head styles" /></a>
 </p>
 
 <a id="studio"></a>
