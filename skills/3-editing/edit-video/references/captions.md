@@ -16,13 +16,11 @@ accuracy, sync and reading comfort matter more than word effects.
 - Prefer a stable phrase caption with selective emphasis. Use karaoke only when
   requested or supported by the creator's established treatment. Do not reserve
   a large empty bottom band or add a second burned-in transcript layer.
-- Follow the style's font and contrast treatment. Start around 46–68 px at
-  1080-wide resolution, then inspect the rendered size rather than trusting an
-  editor's font units. Use a panel, outline or shadow only as needed.
-- Follow the [safe-area guidance](../SKILL.md#compose-for-a-phone). Center main
-  captions on the whole canvas; check the complete text, backing and shadow, not
-  only the anchor. Keep the face and demonstrated detail unobstructed, and check
-  the longest captions at phone size.
+- Follow the style's font and contrast treatment at or above the [type floor and
+  safe area](../SKILL.md#compose-for-a-phone). Measure the rendered glyphs rather
+  than trusting an editor's font units, and the complete text, backing and shadow
+  rather than the anchor. Keep the face and demonstrated detail unobstructed, and
+  check the longest captions at phone size.
 - Watch an encoded proof with sound and silently when playback is available.
   Check phrase boundaries, changing backgrounds, speaker changes, two-line
   bounds and the ending. Report a missing listening pass explicitly.

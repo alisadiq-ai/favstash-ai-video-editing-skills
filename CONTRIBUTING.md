@@ -28,6 +28,10 @@ real footage, inspect the encoded cut and record remaining limitations. For a
 change to a style builder, run its example build, `hyperframes check` and a short
 render in a temporary workspace.
 
+Working from a studio clone with your own `brands/`? The leak guard checks each
+commit and push for your brands' names; `npm run leak-guard` audits every tracked
+file. Lessons go upstream generic: the rule, not the account it came from.
+
 Contribute only original or redistribution-compatible assets with source, license,
 required attribution and checksums. Don't include creator footage (other than
 approved preview images), private fonts, credentials, renders or libraries that

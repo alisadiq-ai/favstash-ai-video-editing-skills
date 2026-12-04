@@ -11,6 +11,13 @@ tmp/
 # Private maintainer research. This directory exists locally but is never public.
 .dev-private/
 
+# The creator's own brands (a separate private repository), saved styles at the
+# studio root and the discovery links `brand link` makes. Never part of the studio.
+brands/
+/styles/
+.claude/skills/
+.agents/
+
 # Secrets and machine-specific settings
 .env
 .env.*

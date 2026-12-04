@@ -4,7 +4,7 @@
   </a>
 </p>
 
-<h1 align="center">FavStash Creator Skills</h1>
+<h1 align="center">FavStash Editing Studio</h1>
 
 <p align="center">
   <strong>Turn Claude Code or Codex into a video studio.</strong><br />
@@ -15,22 +15,26 @@
 <p align="center">
   <a href="https://github.com/alisadiq-ai/favstash-ai-video-editing-skills/stargazers"><img src="https://img.shields.io/github/stars/alisadiq-ai/favstash-ai-video-editing-skills?style=flat&color=8b5cf6&label=stars" alt="GitHub stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3b82f6" alt="License: Apache 2.0" /></a>
-  <img src="https://img.shields.io/badge/skills-16-6366f1" alt="16 skills" />
+  <img src="https://img.shields.io/badge/skills-17-6366f1" alt="17 skills" />
   <img src="https://img.shields.io/badge/film%20looks-99-ec4899" alt="99 film looks" />
 </p>
 
 <p align="center">
   <br />
-  <a href="#install"><strong>Install in one prompt »</strong></a>
-  <br /><br />
-  <a href="skills/3-styles-animated/film-styles/styles/README.md"><strong>Browse all 99 film looks »</strong></a>
+  <a href="#install"><img src="assets/readme/button-install.svg" alt="Install in one prompt" height="56" /></a>
+  &nbsp;
+  <a href="skills/3-styles-animated/film-styles/styles/README.md"><img src="assets/readme/button-film-looks.svg" alt="Browse all 99 film looks" height="56" /></a>
   <br /><br />
 </p>
 
 <p align="center">
+  <a href="#studio">Studio</a>
+  ·
   <a href="#pick-a-style">Pick a style</a>
   ·
   <a href="#clip-a-stream">Clip a stream</a>
+  ·
+  <a href="#capture-a-style">Capture a style</a>
   ·
   <a href="#voices">Voices</a>
   ·
@@ -62,38 +66,102 @@
 <br />
 
 <p align="center">
-  <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame drawn by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad and five talking-head styles" /></a>
+  <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame made by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad, a 3D In this town story reel, a 16-bit pixel RPG battle, a Blender cartoon and two talking-head styles" /></a>
 </p>
+
+<a id="studio"></a>
+
+## 🛰️ FavStash Studio UI
+
+**See and manage every edit in one place.** Studio is a dashboard on your own
+computer. It opens in the in-app browser of Claude Code or Codex and follows the
+work live from your folders, from brief and script to edit, render and review.
+
+<p align="center">
+  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode, a map of the studio on sample data: the studio in the middle, ten brands around it, each brand's projects, and every video on the outer ring with a ring that shows its stage" /></a>
+  <br />
+  <sub><b>Show mode</b>, on sample data: your studio in the middle, then each brand, its projects and every video.
+  The ring round a video shows where it is: blue while it's being made, pink when it needs your review,
+  green when it's done. The glowing ones are being edited by an agent right now.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-now.webp" alt="FavStash Studio Now view: the latest reels in progress with their brand, project, stage, agent and progress" /><br /><b>Now</b>: every reel in the works, what the agent is doing and what needs you.</td>
+    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-reel-review.webp" alt="Reviewing a reel in FavStash Studio: the first cut, its stage, its versions and buttons to approve it or ask for changes" /><br /><b>Review</b>: watch the cut, then approve it or ask for changes.</td>
+  </tr>
+</table>
+
+- **Show mode** puts that map on a second screen. Hover a brand or project to follow its branch, or open any video from it.
+- **Library** keeps every reel you've made, by brand and status. **Storage** shows what can be cleared once a post is live.
+- **Private**: it runs on localhost, only reads your folders and never deletes anything itself.
+
+Try the demo in your checkout (Node.js 22+):
+
+```bash
+npm run studio -- demo
+```
+
+### Make it your studio
+
+Clone this repository once and work inside it: it becomes your studio. It keeps
+getting new skills, styles and fixes (`npm run update`), and it syncs with
+[FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-studio)
+for saved ideas, scheduling and results. Don't fork it or copy the skills out: a
+fork or a copy stops getting updates.
+
+Your own material lives in `brands/`, a private repository of yours inside the
+studio. Updates never touch it, and a leak guard keeps its names out of anything
+you contribute back.
+
+```text
+brands/
+  _house/rules.md        rules all your brands share
+  my-show/brand.md       one account's voice, look, publishing rules and lessons
+  my-show/studio.json    its channels and the FavStash login that posts them
+  my-show/styles/        styles you saved with capture-style
+```
+
+A brand's rules win over your house rules, which win over the studio's.
+
+Open the checkout in Claude Code or Codex and paste:
+
+> Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.
+
+See the [first-edit guide](docs/studio/FIRST_EDIT.md) for setup.
 
 ## ✨ What you get
 
-No camera, no video model, no stock footage, no subscription.
+No camera, no video model, no stock footage and no extra subscription: it runs on the Claude Code or Codex plan you already have.
 
 - 🎬 **99 film looks**: whiteboard, stick figures, cel anime, manga, newsreel, 3D maps, tilt-shift, risograph and more. Each is a full style guide: layout, type, motion, camera, sound and the first frame.
 - 📺 **Reels and YouTube**: every look comes as a 9:16 reel and a 16:9 explainer in chapters.
 - 🧸 **Characters**: a chibi 3D kid, a Blender sitcom your agent directs from a script, or a lip-synced cartoon of you made from a few photos.
 - 🎙️ **Free voices**: your own recording, a free local voice, or ElevenLabs, with every word timed.
 - ✂️ **Clip your streams**: hand it a four-hour VOD or a live link; it finds the best moments and cuts them into 9:16 clips.
+- 🎯 **Your own styles**: show it a few reels or a channel you like; it saves their editing style under a name and edits your footage that way.
+- 🛰️ **Watch it happen**: [FavStash Studio](#studio) shows every reel your agents are making, live on your computer.
 - 🔁 **The whole loop**: find proven ideas, write the script, edit, then publish and learn with [FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-features).
 
 <a id="install"></a>
 
 ## ⚡ Install in one prompt
 
-Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all sixteen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
+Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all seventeen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
 
 ```text
-Set up FavStash creator skills for my short-form workflow.
-Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills and follow:
+Set up FavStash Studio for my short-form workflow.
+Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills into a
+folder I'll keep as my studio, and follow:
 https://raw.githubusercontent.com/alisadiq-ai/favstash-ai-video-editing-skills/main/INSTALL_FOR_AGENTS.md
 
-Install all sixteen skills and the local media tools they need in my workspace.
+Install all seventeen skills and the local media tools they need in my workspace.
 Check whether FavStash is connected; if not, connect it with the FavStash CLI
 (Codex or Claude Code) or guide me through sign-in. Verify the setup, then tell
 me how to start my first reel.
 ```
 
-<sub>Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills` or the Claude plugin.</sub>
+<sub>Already on FavStash? **AI Edit** in the app has this setup prompt too, then shows each of your computers: ready to edit, or what's missing.<br />Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills` or the Claude plugin.</sub>
 
 <a id="pick-a-style"></a>
 
@@ -159,6 +227,8 @@ Every look makes a 9:16 reel and a 16:9 YouTube explainer: 2–8 minutes in chap
 <!-- film-looks:end -->
 
 </details>
+
+<a id="one-sentence"></a>
 
 ## 💬 One sentence is enough
 
@@ -228,6 +298,19 @@ then cut the ones I keep with my facecam on top.
 
 <sub>Clip your own streams, or streams whose owner lets you clip them.</sub>
 
+<a id="capture-a-style"></a>
+
+## 🎯 Capture a style
+
+[`capture-style`](skills/3-editing/capture-style/SKILL.md) learns how a video is edited and saves it as a style you can name and reuse. Give it one to five references (a reel, a few Shorts, a channel's recent videos). It measures the pace, jump cuts and punch-ins, where cuts land against the words and lines, camera moves, where text sits, framing, grade, colours, loudness, sound hits and the music bed. Your agent then reads the captions, graphics, hook and sound by eye. For an animated or character series it also captures the cast, sets and camera, ready to rebuild with `blender-director` or `cartoon-character`. It writes `styles/<name>/STYLE.md`, proves it with a 15-second test on your own footage, and `edit-video` follows it every time you name it:
+
+```text
+Use $capture-style to learn the editing style of these three reels, call it punchy-talker,
+and show me a 15-second test on my footage.
+```
+
+<sub>A style learned from someone else keeps the grammar of an edit, never their words, music, logo, characters or faces. Use it for your own videos. Rebuilding a channel's own cast needs the owner's files or their OK.</sub>
+
 <a id="voices"></a>
 
 ## 🎙️ Voices: yours, free on your laptop, or hosted
@@ -249,24 +332,16 @@ Every word's timing comes back with the voice, so each card, click and sound lan
 
 The styles are stage 3. The other stages find the idea, write the script and learn from what you post.
 
-```mermaid
-flowchart LR
-  R[1 · Research<br/>find-ideas] --> S[2 · Script<br/>write-script]
-  S --> E[3 · Edit<br/>edit-video + a style]
-  C[Long stream or VOD<br/>clip-stream] --> E
-  E --> P[4 · Publish & learn<br/>publish-and-analyze]
-  P -->|results pick the next idea| R
-```
-
 | Stage | Skill | What your agent does |
 | --- | --- | --- |
 | 1 · Research | [find-ideas](skills/1-research/find-ideas/SKILL.md) | Finds proven reels to adapt (3× their creator's median), reads saved inspiration and suggests what to make next |
 | 2 · Script | [write-script](skills/2-scripting/write-script/SKILL.md) | Copies the proven hook, adds alternatives to test, writes one shared body in your voice and hands over a filmable brief |
+| 3 · Style | [capture-style](skills/3-editing/capture-style/SKILL.md) | Learns the editing style of reference videos and saves it under a name that `edit-video` follows |
 | 3 · Clip | [clip-stream](skills/3-editing/clip-stream/SKILL.md) | Finds the best moments in a long stream or VOD and cuts the ones you keep into 9:16 clips |
 | 3 · Edit | [edit-video](skills/3-editing/edit-video/SKILL.md) + a style | Cuts your takes or builds the animated video, adds captions, sound and motion graphics, and reviews the actual export |
 | 4 · Publish & learn | [publish-and-analyze](skills/4-publish-and-learn/publish-and-analyze/SKILL.md) | Exports at full quality, picks a real-frame cover, schedules after your approval and compares results |
 
-[![Complete your loop: 1 Save, ideas from your Stash; 2 Edit, your agent edits with these skills; 3 Post, FavStash schedules and runs your calendar; 4 Learn, analytics feed the next reel](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
+[![Complete your loop: 1 Find, Save and Radar show what's working and why; 2 Script, a hook that's already proven; 3 Edit, your agent edits, live in Studio; 4 Post, scheduled on your calendar; 5 Learn, results pick the next idea](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
 
 <a id="compare"></a>
 
@@ -277,9 +352,10 @@ Every skill works on its own. [FavStash](https://www.favstash.app/?utm_source=gi
 | | Skills only | Skills + FavStash |
 | --- | --- | --- |
 | **Cost** | Free and open source (Apache-2.0) | The skills stay free; FavStash [plans](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-pricing#pricing) |
-| **Research** | Finds proven reels to adapt | Also reads the reels you saved to your stash |
+| **Research** | Finds proven reels to adapt | Also reads the reels you saved, and Radar finds reels beating their creator's usual views |
 | **Script and edit** | Runs on your laptop | Same |
 | **Publishing** | You get a local file to post yourself | Schedules to Instagram, TikTok, YouTube or LinkedIn after you approve |
+| **Comments** | You send the promised link by hand | Auto DM sends it to everyone who comments your keyword on Instagram |
 | **Learning** | You compare results by hand | Analytics compare your posts and pick the next test |
 | **Setup** | Nothing to sign up for | Connect once with OAuth or the FavStash CLI |
 
@@ -323,7 +399,7 @@ with OAuth ([connection guide](https://www.favstash.app/docs/ai-connect)).
 <details>
 <summary>Install as a Claude plugin</summary>
 
-This repository is also a Claude plugin, `favstash-creator-skills`, with all sixteen
+This repository is also a Claude plugin, `favstash-creator-skills`, with all seventeen
 skills and the FavStash connector. Load it in Claude Code for one session:
 
 ```bash
@@ -343,9 +419,58 @@ so use the plugin in Claude Code or in Cowork on your own computer.
 ## ❓ FAQ
 
 <details>
-<summary><b>Do I need FavStash?</b></summary>
+<summary><b>Can Claude Code or Codex make and edit videos?</b></summary>
 
-No. Research, scripting and editing work without it. FavStash adds your saved inspiration, scheduling and analytics so the loop closes. See [skills alone, or with FavStash](#compare).
+Yes, with these skills. Your agent cuts your footage, builds animation and motion graphics in code, adds captions, voice and sound, renders an MP4 on your computer and watches the export before it hands it over. It makes Instagram Reels, TikToks, YouTube Shorts and 2–8 minute YouTube explainers.
+
+</details>
+
+<details>
+<summary><b>Do I need other AI tools, API keys or credits?</b></summary>
+
+No. It runs on the Claude Code or Codex plan you already have: no video model, no image generator, no API key and no credits per video. Your agent writes every frame as code and renders it on your computer with HyperFrames and FFmpeg. Two extras are optional: ElevenLabs voices, and an image tool if you want to draw your own cartoon character.
+
+</details>
+
+<details>
+<summary><b>Is it free?</b></summary>
+
+Yes. The skills and FavStash Studio are free and open source (Apache-2.0). Videos render on your computer, so making one costs nothing beyond your Claude Code or Codex plan, and the voice can be your own recording or a free local one.
+
+</details>
+
+<details>
+<summary><b>How is this different from an AI video generator?</b></summary>
+
+A video generator turns a prompt into a clip you can't open up. Here your agent works like an editor: it cuts real footage and builds every shot in code, so text stays sharp, brand colours are exact, a character looks the same in every video and any frame can be changed and rendered again.
+
+</details>
+
+<details>
+<summary><b>Do I need to know video editing or code?</b></summary>
+
+No. Describe the video in a sentence or hand over your clips. The agent plans it, shows you two or three style frames, builds it and renders it; you ask for changes in plain words. See [one sentence is enough](#one-sentence) for examples.
+
+</details>
+
+<details>
+<summary><b>How do I install it in Claude Code or Codex?</b></summary>
+
+Paste the [one-prompt install](#install) into Claude Code or Codex. It installs the seventeen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills` or load the repo as a Claude Code plugin: see [other ways to install](#other-ways-to-install).
+
+</details>
+
+<details>
+<summary><b>What does FavStash add?</b></summary>
+
+It tells you what to make and posts it for you. Save and Radar show which reels are working in your niche and why, so your script starts from a hook that's already proven. FavStash then schedules to Instagram, TikTok, YouTube and LinkedIn once you approve, Auto DM sends your guide or discount code to everyone who comments your keyword, and its analytics pick your next idea. Every skill also works without an account: see [skills alone, or with FavStash](#compare).
+
+</details>
+
+<details>
+<summary><b>Can it make YouTube videos?</b></summary>
+
+Yes. Every film look has a 16:9 format for 2–8 minute explainers in chapters, with the first ten seconds and the thumbnail planned. The other styles are built for 9:16; `product-motion-ads` also cuts a 16:9 launch film.
 
 </details>
 
@@ -357,16 +482,9 @@ The agent writes a treatment, draws two or three style frames for you to check, 
 </details>
 
 <details>
-<summary><b>Does it make YouTube videos?</b></summary>
-
-Yes. Every film look has a 16:9 format for 2–8 minute explainers in chapters, with the first ten seconds and the thumbnail planned. The other styles are built for 9:16; `product-motion-ads` also cuts a 16:9 launch film.
-
-</details>
-
-<details>
 <summary><b>What runs where?</b></summary>
 
-Editing runs locally with FFmpeg and HyperFrames (Node 22+). `paper-grid`, `breakout-card`, `animated-explainer`, `3d-character`, `cartoon-character` and the duplicate check also use Python. The breakout card's built-in person matte uses Apple Vision on macOS; on other systems, supply a matte from any segmentation tool.
+Everything runs on your computer, so you don't need Premiere, After Effects or CapCut. Editing uses FFmpeg and HyperFrames (Node 22+). `paper-grid`, `breakout-card`, `animated-explainer`, `3d-character`, `cartoon-character` and the duplicate check also use Python. The breakout card's built-in person matte uses Apple Vision on macOS; on other systems, supply a matte from any segmentation tool.
 
 </details>
 

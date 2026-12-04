@@ -180,11 +180,13 @@ test("film-styles ships every style with reel and YouTube formats and working li
     assert.match(text, /^### Reel \(1080×1920\)$/m, `${folder}: missing its reel format`);
     assert.match(text, /^### YouTube \(1920×1080\)$/m, `${folder}: missing its YouTube format`);
     assert.doesNotMatch(text, /DEMO\.md|Opuscar|Lemo ?Lab|Clawd/i, `${folder}: names its source`);
-    assert.ok(index.includes(`(${folder}/STYLE.md)`), `${folder}: not in the style index`);
+    assert.ok(index.includes(`(${folder}/STYLE.md)`) || index.includes(`href="${folder}/STYLE.md"`), `${folder}: not in the style index`);
   }
   for (const file of files) {
     const text = await fs.readFile(file, "utf8");
-    for (const [, target] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+    // Markdown links, and the href and src of HTML such as the style index's tables and previews.
+    for (const [, md, attr] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)|(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
+      const target = md ?? attr;
       if (/^[a-z]+:/i.test(target)) continue;
       const resolved = path.resolve(path.dirname(file), target);
       assert.ok(resolved.startsWith(installed + path.sep), `${path.relative(installed, file)}: ${target} leaves the skill`);

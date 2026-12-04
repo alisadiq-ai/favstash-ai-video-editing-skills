@@ -1,24 +1,35 @@
 # Install FavStash creator skills
 
-Use this guide when the user asks to set up this pack. Install the sixteen skills,
+Use this guide when the user asks to set up this pack. Install the seventeen skills,
 prepare the local editing tools and connect FavStash. Reuse what already works;
 ask the user only for a needed workspace choice, system permission or account
 sign-in. This setup does not authorize publishing, scheduling or uploads.
 
 Repository: [alisadiq-ai/favstash-ai-video-editing-skills](https://github.com/alisadiq-ai/favstash-ai-video-editing-skills).
 
-## 1. Locate the workspace and clone the pack
+## 1. Clone the studio
 
-Detect the current agent, operating system and available package manager. Use
-the active creator project when one exists; otherwise ask where the user wants
-their footage and edits to live. Do not use a temporary directory as the lasting
-installation. If you only have hosted chat access, hand these instructions to a
-local coding agent; do not report local installation as complete.
+Detect the current agent, operating system and available package manager. If you
+only have hosted chat access, hand these instructions to a local coding agent; do
+not report local installation as complete. There are two routes; recommend the
+first and explain it that way:
 
-In the commands below, substitute real absolute paths for `<workspace>` and
-`<pack>`. Run commands separately and inspect failures before continuing.
+- **The studio (recommended).** Clone once into a lasting folder the user picks
+  (for example `~/favstash-studio`) and work inside it: the clone is both `<pack>`
+  and `<workspace>`. It stays current with `npm run update` and syncs with
+  FavStash; the user's brands live in `brands/`, their own private repository
+  (step 6). Never suggest a fork or a one-time copy: both stop getting updates.
+  When the user opened you in an empty folder made for this, such as the
+  **FavStash videos** folder from FavStash's AI Edit page, that folder is the
+  studio: clone into it, so checks run there find the skills.
+- **Skills inside an existing project.** When the user wants to keep working in an
+  existing creator folder, use `<workspace>/.favstash-studio/skills-source` as
+  `<pack>` and install the skills into the project (step 3). Installed copies
+  don't update themselves: after `git pull` in `<pack>`, repeat step 3.
 
-Use `<workspace>/.favstash-studio/skills-source` as `<pack>` for a new clone:
+Do not use a temporary directory as the lasting installation. Substitute real
+absolute paths for `<workspace>` and `<pack>` below. Run commands separately and
+inspect failures before continuing.
 
 ```bash
 git clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills.git "<pack>"
@@ -68,7 +79,9 @@ duplicate check and, optionally, `playwright` for paper-grid page captures. The
 breakout card's built-in person matte compiles with `swiftc` on macOS; elsewhere
 it takes a matte video from another tool. `animated-explainer` and
 `cartoon-character` need `numpy` for the voice and lip-sync steps, and
-`opencv-python` to build a new character. Skip these when the creator only
+`opencv-python` to build a new character. For `capture-style`, install its
+[requirements](skills/3-editing/capture-style/requirements.txt) into the same
+Python environment so it uses OpenCV 4.x. Skip these when the creator only
 needs the other styles.
 
 **The free local voice** (Kokoro through `hyperframes tts`, used by
@@ -91,17 +104,24 @@ On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
 
 ## 3. Install the skills for the current agent
 
-Run the [Agent Skills CLI](https://github.com/vercel-labs/skills) **from the creator
+**Studio route:** from the clone, run `npm run brand -- link`. It makes all
+seventeen skills, and later the brands' own, discoverable to Claude Code
+(`.claude/skills`) and Codex (`.agents/skills`) as links into the clone, so updates
+apply in place. Don't also install the plugin or copies for the same folder:
+duplicate skills confuse discovery. On Windows without symlink rights, use the
+project route's command with the clone as the workspace.
+
+**Project route:** run the [Agent Skills CLI](https://github.com/vercel-labs/skills) **from the creator
 workspace**, using the clone as its source. Choose the actual host identifier
 (for example `codex`, `claude-code` or `cursor`); inspect CLI help for other hosts.
 
 ```bash
-npx --yes skills add "<pack>" --agent <agent-id> --skill find-ideas --skill write-script --skill edit-video --skill adaptive-glass --skill paper-grid --skill breakout-card --skill product-motion-ads --skill text-over-footage --skill animated-explainer --skill 3d-character --skill film-styles --skill cartoon-character --skill blender-director --skill motion-effects --skill clip-stream --skill publish-and-analyze --copy --yes
+npx --yes skills add "<pack>" --agent <agent-id> --skill find-ideas --skill write-script --skill edit-video --skill adaptive-glass --skill paper-grid --skill breakout-card --skill product-motion-ads --skill text-over-footage --skill animated-explainer --skill 3d-character --skill film-styles --skill cartoon-character --skill blender-director --skill motion-effects --skill clip-stream --skill capture-style --skill publish-and-analyze --copy --yes
 ```
 
 Install for this project by default. Use global scope only if the user asks for
 availability across projects. Do not target every installed agent. Verify that
-all sixteen skills were installed with their scripts, references and assets
+all seventeen skills were installed with their scripts, references and assets
 (`edit-video`'s SFX, each style's builder, the fonts, the sample characters). Check `npx skills list --agent <agent-id>` from the same
 workspace. If the host needs a reload for discovery, tell the user exactly what
 to reload.
@@ -163,6 +183,12 @@ browser; never ask for tokens or passwords in chat. Setup adds only the
 handshake; the host still needs its own read-only call after a reload. For SSH,
 containers and other headless cases, follow the [CLI guide](https://www.favstash.app/cli.md).
 
+Once the media tools from step 4 work, run
+`favstash doctor --editing --workspace "<workspace>" --pack "<pack>"` (CLI 0.7.0
+or newer). It shows this computer on the user's **AI Edit** page in FavStash,
+ready to edit or what's missing, and sends only availability and version
+numbers: never paths, names or error text.
+
 **For other hosts,** follow [FavStash's agent install guide](https://www.favstash.app/INSTALL_FOR_AGENTS.md)
 and its host-specific remote MCP and OAuth steps. Do not guess one configuration
 format for every agent or build a local MCP server. If a host truly requires an
@@ -181,15 +207,56 @@ publishing or analytics needs an account. Show the returned secure setup link
 when needed; the user connects providers inside FavStash. Never claim all
 platforms are ready from one successful call.
 
-## 6. Hand off a ready workspace
+## 6. Set up the creator's brands (studio route)
+
+Run `npm run brand -- init`. It makes `brands/` its own Git repository, ignored by
+the studio, and turns on the leak guard. Add a brand for each account the creator
+posts as, ideally from `list_connected_social_accounts`:
+
+```bash
+npm run brand -- new <id> --name "<display name>" --channels "instagram:@handle,tiktok:@handle"
+```
+
+Use `--extends <id>` for a backup or sister account that shares another brand's
+rules, and `--account` or `--team` when another FavStash login or a team owns the
+channels. Fill each `brand.md` from the creator's answers and recent videos; put
+rules all their brands share in `brands/_house/rules.md` and terms that must stay
+private in `brands/_house/private-patterns.txt`. Offer a private remote for
+`brands/` (for example `<github-name>-studio-brands`) so it's backed up; create it
+only with the user's OK.
+
+## 7. Open FavStash Studio
+
+Studio is a local page in this pack that shows what the agent is editing, keeps a
+library of every reel and hands finished reels to FavStash. It runs on
+`localhost`, makes no network requests and needs nothing beyond Node.
+
+When the agent is Claude Code or Codex, offer to open it. In Claude Code with the
+plugin installed, that is `/favstash-creator-skills:studio`. Otherwise start it in
+the background and open the printed URL in the in-app browser (or give the user
+the URL):
+
+```bash
+node "<pack>/studio/bin/studio.mjs" open --workspace "<workspace>"
+```
+
+An empty workspace shows a short welcome; `node "<pack>/studio/bin/studio.mjs" demo`
+shows reels moving on their own. Studio writes only inside
+`<workspace>/.favstash-studio/`. If the user wants to see edits made before
+Studio, add each folder read-only with `library <folder>`; never move, rename or
+write into those folders. `summary --json` prints counts only.
+
+## 8. Hand off a ready workspace
 
 Report briefly:
 
-- where the sixteen skills and creator workspace live;
+- the route (studio clone or project install), where the skills and workspace
+  live, and for the studio how it updates (`npm run update`) and where brands live;
 - dependency versions and the smoke-render result;
 - whether FavStash is verified, pending sign-in/reload, unavailable or skipped,
   and through which route (CLI bridge or remote MCP);
 - whether social accounts are connected, or the exact remaining connection step.
+- the FavStash Studio URL, if the user opened it.
 
 Then offer concrete first prompts:
 

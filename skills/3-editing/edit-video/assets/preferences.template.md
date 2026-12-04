@@ -1,6 +1,7 @@
 # Creator preferences
 
 Optional notes; use the brief and footage when these are unknown. Never store credentials.
+With a `brands/` folder, these notes live in each brand's `brand.md` instead.
 
 - Audience and intended platforms:
 - How you talk (words and phrases you use, ones you never say):

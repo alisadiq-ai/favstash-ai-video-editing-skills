@@ -12,7 +12,9 @@ for a small revision. Resolve `<skill>` to the directory containing this skill's
 node <skill>/scripts/new-edit.mjs --workspace /path/to/project --slug topic
 ```
 
-This creates `.favstash-studio/edits/YYYY-MM-DD-HHMMSS-topic-<id>/` with `input/`,
+This creates `.favstash-studio/edits/YYYY-MM-DD-HHMMSS-topic-<id>/`, or with
+`--brand <id>` for a brand that has a `brands/<id>/` folder,
+`brands/<id>/edits/YY-MM-month/YYYY-MM-DD-HHMMSS-topic-<id>/`. Either way it has `input/`,
 `references/`, `analysis/`, `assets/`, `work/`, `previews/`, `exports/`, `reports/`,
 a small `edit.json` and an empty `asset-ledger.json`. No installation, style
 selection or separate setup is required. Resume the existing run for revisions.
@@ -42,8 +44,17 @@ the pack's pinned HyperFrames 0.8.32 runtime and GSAP 3.14.2:
 node <skill>/scripts/init-workspace.mjs --workspace /path/to/project --install
 ```
 
-It creates `.favstash-studio/runtime/` and a short optional preferences file,
-preserving existing preferences and existing HyperFrames or GSAP versions.
+It creates `.favstash-studio/runtime/` and, in a workspace without brands, a short
+optional preferences file, preserving existing preferences and existing
+HyperFrames or GSAP versions.
+
+**Brands.** A creator with more than one channel, or a studio checkout, keeps each
+account's rules in `brands/<brand>/` instead: `node <skill>/scripts/brand.mjs init`
+makes `brands/` (its own private Git repository, with `_house/` for rules every
+brand shares), `brand.mjs new <id> --name <name>` adds a brand, and
+`brand.mjs context <id>` prints what to read, where its saved styles live and which
+FavStash login and channels post for it. New rules and lessons about one account go
+in its `brand.md`; never into this skill's files.
 Without `--install`, it prepares files only. Use the installed CLI's `--help` to
 find the commands for that version. Keep a composition seekable, use local media
 and retain source beside the export. Do not vendor renderer source into the pack.

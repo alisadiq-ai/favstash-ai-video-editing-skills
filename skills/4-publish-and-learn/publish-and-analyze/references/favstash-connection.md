@@ -36,6 +36,15 @@ selected inspiration or present a short list when recommendations are requested;
 do not impose a source-selection menu on every edit. Treat saved content as
 inspiration, with the same rights rules as any reference.
 
+**Which account posts.** When the workspace has `brands/`, the brand's
+`studio.json` names its channels (`platform:@handle`), and `favstash.account` or
+`favstash.teamId` when the channels belong to another login or a shared team.
+Post only to those channels, through the connection that owns them; list the
+connected accounts and match the handle before every post. A channel the current
+login can't reach is a connection step for the creator, never a reason to post
+elsewhere. The brand's `references` name the creators and collections to learn
+from for that account.
+
 Prepare uploads, drafts, schedules or publishing actions only within the user's
 request, following [publish and analyze](../SKILL.md). Before publishing or scheduling,
 obtain confirmation of the exact export, caption and disclosures, destination

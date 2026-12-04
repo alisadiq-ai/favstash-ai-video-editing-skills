@@ -11,7 +11,8 @@ reel or a 1920×1080 YouTube video.
 |---|---|---|
 | Size | 1080×1920 | 1920×1080 |
 | Frame rate | 30 fps | the style's own (24 fps unless it says otherwise), or 30 |
-| Must-read area | x 72–900, y 269–1248 (the app's text and buttons cover the rest) | inside 5 % margins, and above the bottom 12 % (the player's controls) |
+| Must-read area | x 108–900, y 269–1248 (the app's text and buttons cover the rest; tall phones crop the sides). Where a style's Reel layout places text at x 72, start it at x 108 | inside 5 % margins, and above the bottom 12 % (the player's controls) |
+| Type floor | `edit-video`'s: captions 72 px, other must-read text 48 px; raise a style's smaller sizes | the style's own sizes |
 | Length | 15–45 s | 2–8 min, in chapters |
 | Layout | the style's **Reel** section | the style's section 2 and the rest of its body |
 

@@ -1,6 +1,6 @@
 {
   "name": "favstash-ai-video-editing-skills",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "Creator-loop skills for AI agents: find ideas, write scripts, clip long streams into vertical highlights, edit short videos in nine styles and 99 film looks (reels or YouTube explainers), with or without a camera, then publish and learn with FavStash.",
   "type": "module",
@@ -10,18 +10,23 @@
   "scripts": {
     "doctor": "node skills/3-editing/edit-video/scripts/doctor.mjs",
     "setup": "node skills/3-editing/edit-video/scripts/init-workspace.mjs",
+    "update": "git pull --ff-only && node skills/3-editing/edit-video/scripts/brand.mjs link",
+    "brand": "node skills/3-editing/edit-video/scripts/brand.mjs",
     "new-edit": "node skills/3-editing/edit-video/scripts/new-edit.mjs",
     "find-moments": "node skills/3-editing/clip-stream/scripts/find-moments.mjs",
     "cut-clips": "node skills/3-editing/clip-stream/scripts/cut-clips.mjs",
     "watch-live": "node skills/3-editing/clip-stream/scripts/watch-live.mjs",
     "index-broll": "node skills/3-editing/edit-video/scripts/index-broll.mjs",
+    "measure-style": "python3 skills/3-editing/capture-style/scripts/measure_style.py",
     "analyze-reference": "node skills/3-editing/edit-video/scripts/reference-analyze.mjs",
     "scaffold-glass": "node skills/3-styles-on-camera/adaptive-glass/scripts/scaffold-glass.mjs",
     "sfx-sync": "node skills/3-editing/edit-video/scripts/sfx-sync.mjs",
     "film-index": "node scripts/film-styles-index.mjs",
     "generate:sfx": "node scripts/generate-sfx.mjs",
     "test": "node --test",
-    "validate": "node scripts/validate-repo.mjs"
+    "validate": "node scripts/validate-repo.mjs",
+    "leak-guard": "node scripts/leak-guard.mjs --all",
+    "studio": "node studio/bin/studio.mjs"
   },
   "license": "Apache-2.0"
 }
