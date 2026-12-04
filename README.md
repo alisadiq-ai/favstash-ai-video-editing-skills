@@ -332,15 +332,6 @@ Every word's timing comes back with the voice, so each card, click and sound lan
 
 The styles are stage 3. The other stages find the idea, write the script and learn from what you post.
 
-```mermaid
-flowchart LR
-  R[1 · Research<br/>find-ideas] --> S[2 · Script<br/>write-script]
-  S --> E[3 · Edit<br/>edit-video + a style]
-  C[Long stream or VOD<br/>clip-stream] --> E
-  E --> P[4 · Publish & learn<br/>publish-and-analyze]
-  P -->|results pick the next idea| R
-```
-
 | Stage | Skill | What your agent does |
 | --- | --- | --- |
 | 1 · Research | [find-ideas](skills/1-research/find-ideas/SKILL.md) | Finds proven reels to adapt (3× their creator's median), reads saved inspiration and suggests what to make next |
