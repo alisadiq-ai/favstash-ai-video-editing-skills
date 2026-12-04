@@ -77,8 +77,8 @@ Pick the route by the kind of drawing, cheapest first:
   each character one material per palette colour, drive mouth shapes from word
   times (AH, EH, OO, FV, MB, rest), use dark motivated light under AgX, and keep
   depth of field on every shot. EEVEE at about 32 samples renders a 1080×1920
-  frame in 2–3 s on an M4 Pro; run renders through the machine's heavy-job
-  queue.
+  frame in a few seconds on a recent laptop; run renders through the machine's
+  heavy-job queue if it has one.
 - **Its own chibi look only**: `3d-character`. It can't stand in for another
   cast.
 - **Generated shots** (image or video models): for a set or a hard shot the code

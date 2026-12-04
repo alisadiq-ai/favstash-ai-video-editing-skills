@@ -1099,13 +1099,15 @@ def measure(args) -> int:
             audio["cut_hit_share"] = round(sum(1 for t in cut_times if harr.size and float(np.min(np.abs(harr - t))) <= 0.12)
                                            / len(cut_times), 3)
         audio["hit_times"] = [round(float(t), 2) for t in hits][:200]
-        # the music bed: level in pauses of 0.3 s or more, against level while speaking
+        # the music bed: level in pauses of 0.3 s or more, against level while speaking. Word times are loose (a
+        # word's tail or a breath often sits at the edge of a "pause"), so 0.1 s is left out on each side. Level alone
+        # can't tell a bed from room tone: a loud room or heavy compression reads like a bed too
         if db.size and voice:
             def level_in(spans):
                 vals = [db[int(a / hop_s):int(b / hop_s)] for a, b in spans if b - a > 0]
                 vals = [v for v in vals if v.size]
                 return float(np.median(np.concatenate(vals))) if vals else None
-            gaps_iv = [(cur[1] + 0.05, nxt[0] - 0.05) for cur, nxt in zip(voice, voice[1:]) if nxt[0] - cur[1] >= 0.3]
+            gaps_iv = [(cur[1] + 0.1, nxt[0] - 0.1) for cur, nxt in zip(voice, voice[1:]) if nxt[0] - cur[1] >= 0.3]
             in_speech, in_gaps = level_in(voice), level_in(gaps_iv)
             if in_speech is not None and in_gaps is not None:
                 audio["bed_db"] = round(in_gaps - in_speech, 1)  # about -15 or more: a bed under the voice; -40: silence
@@ -1141,9 +1143,10 @@ def measure(args) -> int:
     # what kind of picture this is: faces and camera grade only mean something on camera footage
     graphics_share = sum(s["duration"] for s in shots if s.get("graphics")) / length
     kind = args.kind
-    if kind == "auto":
-        if graphics_share >= 0.5:
-            kind = "screen"
+    kind_guessed = kind == "auto"
+    if kind_guessed:
+        if graphics_share >= 0.5:  # flat colour: screens and cards, but cartoons too
+            kind = "screen or animated"
         elif editing["speaker_share"] >= 0.3:
             kind = "camera"
         else:
@@ -1206,7 +1209,7 @@ def measure(args) -> int:
               | {"aspect": "9:16" if vertical and abs(info["width"] / info["height"] - 9 / 16) < 0.02
                  else "16:9" if abs(info["width"] / info["height"] - 16 / 9) < 0.02
                  else f"{info['width']}:{info['height']}"},
-              "kind": kind, "face_reliable": face_reliable,
+              "kind": kind, "kind_guessed": kind_guessed, "face_reliable": face_reliable,
               "pace": pace, "editing": editing, "framing": framing, "camera": camera_moves, "text": text,
               "grade": grade | ({"words": grade_desc} if grade_desc else {}) | {"graphics_share": round(graphics_s / length, 3)},
               "palette": palette, "accents": accents, "audio": audio,
@@ -1226,6 +1229,7 @@ def summary_lines(r: dict) -> list[str]:
     reliable = r.get("face_reliable", True)
     lines = [f"Format: {r['technical']['width']}x{r['technical']['height']} ({r['technical']['aspect']}), "
              f"{r['technical']['fps']} fps, measured {r['source']['length_s']:.1f} s. Picture: {kind}"
+             + (" (guessed: set it with --kind)" if r.get("kind_guessed") else "")
              + ("" if reliable else " (face, shot-size and grade rows are not reliable here: read the sheets)") + "."]
     t = ", ".join(f"{v} {k}" for k, v in sorted(p["transitions"].items(), key=lambda kv: -kv[1])) or "none"
     lines.append(f"Pace: {p['cuts_per_min']} cuts per minute; shots median {p['median_shot_s']} s "
@@ -1289,7 +1293,9 @@ def summary_lines(r: dict) -> list[str]:
                 line += f", {a['cut_hit_share']:.0%} of cuts have one within 0.12 s"
         if a.get("bed_db") is not None:
             line += (f"; the bed between lines is {a['bed_db']} dB under the voice"
-                     + (" (near silence)" if a["bed_db"] <= -30 else ""))
+                     + (" (near silence)" if a["bed_db"] <= -30 else
+                        " (pauses nearly as loud as the voice: a loud bed, room tone or loose word times; listen)"
+                        if a["bed_db"] > -10 else ""))
         beat = a.get("beat")
         if beat:
             line += (f"; steady pulse near {beat['bpm']} BPM" if beat["steady"] else "; no steady beat found")
@@ -1366,7 +1372,7 @@ METRICS = [
 # rows that only mean something on camera footage (faces found by a face detector, a camera grade)
 FACE_METRICS = {"editing.speaker_share", "editing.jump_share", "editing.punch_in_share", "editing.push_share",
                 "framing.face_h", "framing.face_cx"}
-SCENE_OUTSIDE = 0.25  # an edit whose shots sit outside his shots' range for more than this share of time is flagged
+SCENE_OUTSIDE = 0.25  # an edit whose shots sit outside the references' shot range for more than this share of time is flagged
 GRADE_METRICS = {"grade.sat", "grade.contrast", "grade.black", "grade.mean_l", "grade.mean_b"}
 # metrics that tell two looks apart when references are mixed
 SPLIT_METRICS = ["pace.cuts_per_min", "pace.median_shot_s", "audio.words_per_min", "grade.mean_l", "grade.sat",
@@ -1439,7 +1445,7 @@ def combine(args) -> int:
     split = two_looks(measures)
     aspects = [m["technical"]["aspect"] for m in measures]
     # light and colour per shot, pooled over every reference: a style has dark and bright scenes, so a whole-video
-    # median is a poor target on its own. The 10th-90th percentile of his shots is the range an edit's shots sit in
+    # median is a poor target on its own. The 10th-90th percentile of the references' shots is the range an edit's shots sit in
     scene_range = {}
     for path in GRADE_METRICS:
         key = path.split(".", 1)[1]
@@ -1511,7 +1517,7 @@ def compare(args) -> int:
     style = json.loads(Path(args.style).expanduser().read_text(encoding="utf-8"))
     edit = read_measure(args.measure)
     rows, inside = [], 0
-    # each of the edit's shots against the range of his shots, for light and colour
+    # each of the edit's shots against the range of the references' shots, for light and colour
     floors = {path: floor for path, _, floor, _ in METRICS}
     scenes = {}
     for path, (lo, hi) in style.get("scene_range", {}).items():
@@ -1538,7 +1544,7 @@ def compare(args) -> int:
         ok = abs(value - t["target"]) <= t["tolerance"] or (t["min"] - 1e-9 <= value <= t["max"] + 1e-9)
         note = ""
         if not ok and path in scenes and not scenes[path]["outside"]:
-            ok, note = True, " (his scene range)"  # a different mix of scenes, each one inside his range
+            ok, note = True, " (each scene in range)"  # a different mix of scenes, each one inside the references' range
         inside += ok
         direction = "" if ok else (" (too high)" if value > t["target"] else " (too low)")
         rows.append((t["label"], t["target"], round(value, 3), ("ok" + note if ok else "off") + direction))
@@ -1551,12 +1557,12 @@ def compare(args) -> int:
     print(f"{inside} of {measured} measured targets within range.")
     flagged = [(path, sc) for path, sc in scenes.items() if sc["outside"]]
     if scenes:
-        print(f"Light and colour per shot, against his shots' range (10th-90th percentile): "
+        print(f"Light and colour per shot, against the references' shot range (10th-90th percentile): "
               + ("every scene inside." if not flagged else f"{len(flagged)} measure(s) with scenes outside:"))
         for path, sc in flagged:
             label = style["targets"].get(path, {}).get("label", path).split(" (")[0]
             for side, share, at in sc["outside"]:
-                print(f"  {label}: {share:.0%} of the time {side} his range {sc['range'][0]}..{sc['range'][1]} "
+                print(f"  {label}: {share:.0%} of the time {side} the references' range {sc['range'][0]}..{sc['range'][1]} "
                       f"(shots at {', '.join(f'{t:.1f}' for t in at)} s)")
     if length < 20:
         print("Short test: pace numbers move a lot with one cut; judge them by eye as well.")

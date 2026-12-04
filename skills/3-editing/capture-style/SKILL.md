@@ -19,8 +19,8 @@ the **cast and world**: how the characters, sets and cameras are built.
     faces or one-off graphics. Build a new cast in the same *kind* of look; never
     redraw theirs. A style made from someone else's channel is for the creator's
     own videos, never for passing work off as that channel's.
-  - **The channel owner's own style** (the creator, or a partner we make videos
-    for): the cast, sets, voices and end card may be reused or rebuilt, but only
+  - **The channel owner's own style** (the creator, or a client whose videos
+    you make): the cast, sets, voices and end card may be reused or rebuilt, but only
     from the owner's own files or with their written OK, and every output goes
     back to them for approval before it posts. Record the OK in Evidence.
   - In both modes the reference's *words* stay out of the recipe: new videos get
@@ -225,13 +225,14 @@ sound effects on their own tracks) so revisions don't mean a rebuild. Then:
    the meter sees it on the references too. Never pass `--cuts` for a reference.
 
    Read the result per row:
-   - **Sound hits:** `hit_db` says how loud his hits are against the voice.
-     When the count is low but `hit_db` matches, add hits; when `hit_db` is low
-     too, mix them louder.
+   - **Sound hits:** `hit_db` says how loud the references' hits are against
+     the voice. When the count is low but `hit_db` matches, add hits; when
+     `hit_db` is low too, mix them louder.
    - **Light and colour:** a whole-video number that is off but whose shots all
-     sit inside his range reads `ok (his scene range)`. The scene lines under
-     the table name the shots (by start time) that fall outside his range for
-     more than a quarter of the time: grade those, not the whole film.
+     sit inside the references' range reads `ok (each scene in range)`. The
+     scene lines under the table name the shots (by start time) that fall
+     outside that range for more than a quarter of the time: grade those, not
+     the whole film.
 2. Lay test frames beside reference frames at the same beats (hook, caption,
    card, character close-up, ending) and listen to both:
 
