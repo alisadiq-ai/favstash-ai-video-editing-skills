@@ -5,8 +5,11 @@ import { createHash } from "node:crypto";
 // Read-only view of folders made before Studio existed. Nothing here writes, moves or
 // renames anything: Studio only lists what it finds and keeps its guesses in memory.
 const skip = new Set([".git", ".dev-private", ".favstash-studio", "node_modules", ".venv", "runtime", "tmp", "frames", "renders", "work"]);
-const signs = ["edit.json", "exports", "hf", "previews", "README.md"];
-const posterFolders = ["previews", "exports", "review", "review-gallery/posters", "references", "."];
+// Folders that hold finished files; older habits and other editors name them differently.
+const deliveries = ["exports", "final", "finals", "deliver", "out"];
+// A run's own working folders: never a reel by themselves, and not walked once their run is found.
+const internal = new Set([...deliveries, "hf", "previews", "assets", "audio", "input", "references", "analysis", "reports", "review", "archive", "tools", "thumbnails"]);
+const posterFolders = ["previews", ...deliveries, "review", "review-gallery/posters", "references", "."];
 const images = /\.(jpe?g|png|webp)$/i;
 const videos = /\.(mp4|m4v|mov|webm)$/i;
 const RECENT = 20 * 60 * 1000;
@@ -43,6 +46,7 @@ export function matchBrand(text, brands = []) {
   return undefined;
 }
 
+const dated = /^\d{2,4}[-_.]\d{1,2}[-_.]\d{1,2}([-_ ]|$)/;
 const tidy = slug => {
   const words = slug.replace(/^\d{2,4}[-_.]\d{1,2}[-_.]\d{1,2}[-_ ]*/, "").replace(/[-_]+/g, " ").trim();
   return words ? words[0].toUpperCase() + words.slice(1) : slug;
@@ -80,18 +84,33 @@ async function stageOf(directory, names, updatedAt, now) {
   if (status && /posted|published|live on/i.test(status)) return "posted";
   if (status && /schedul/i.test(status)) return now - updatedAt > 14 * 24 * 60 * 60 * 1000 ? "posted" : "scheduled";
   const recent = now - updatedAt < STALE;
-  if (names.has("exports")) return recent ? "review" : "archived";
+  if (deliveries.some(name => names.has(name))) return recent ? "review" : "archived";
   return recent ? "edit" : "archived";
 }
 
-async function readFolder(directory, settings, now) {
+// Newest finished videos: from the delivery folders in order, else loose in the folder itself.
+async function finishedVideos(directory, names) {
+  for (const folder of [...deliveries.filter(name => names.has(name)), "."]) {
+    const found = await newestMedia(path.join(directory, folder), videos);
+    if (found.length) return found.map(file => ({ ...file, name: folder === "." ? file.name : `${folder}/${file.name}` }));
+  }
+  return [];
+}
+
+// A folder counts when it has a manifest, a delivery folder or a preview. A dated run folder
+// (2026-11-08-topic, 26-11-08-topic) with no reel above it also counts when it keeps a finished
+// video or image loose inside; undated folders of loose files are references, voice or stills.
+async function readFolder(directory, settings, now, { top = false } = {}) {
   const list = await entries(directory);
   const names = new Set(list.map(entry => entry.name));
-  if (names.has("studio.json") || !signs.some(sign => names.has(sign))) return null;
-  if (!names.has("edit.json") && !names.has("exports") && !names.has("hf") && !names.has("previews")) return null;
+  if (names.has("studio.json")) return null;
+  const marked = ["edit.json", "hf", "previews", ...deliveries].some(name => names.has(name));
+  const loose = top && dated.test(path.basename(directory))
+    && list.some(entry => entry.isFile() && !entry.name.startsWith(".") && (videos.test(entry.name) || images.test(entry.name)));
+  if (!marked && !loose) return null;
   const info = await fs.stat(directory);
   let updatedAt = info.mtimeMs;
-  for (const folder of ["exports", "previews"]) {
+  for (const folder of [...deliveries, "previews"]) {
     if (!names.has(folder)) continue;
     const child = await fs.stat(path.join(directory, folder)).catch(() => null);
     if (child) updatedAt = Math.max(updatedAt, child.mtimeMs);
@@ -99,7 +118,7 @@ async function readFolder(directory, settings, now) {
   const readme = names.has("README.md") ? await small(path.join(directory, "README.md"), 16 * 1024) : null;
   const heading = readme && /^#\s+(.{2,120})$/m.exec(readme)?.[1]?.trim();
   const slug = path.basename(directory);
-  const exports = names.has("exports") ? await newestMedia(path.join(directory, "exports"), videos) : [];
+  const exports = await finishedVideos(directory, names);
   const stage = await stageOf(directory, names, updatedAt, now);
   return {
     directory, slug, updatedAt,
@@ -107,21 +126,22 @@ async function readFolder(directory, settings, now) {
     brand: matchBrand(`${slug} ${path.basename(path.dirname(directory))} ${heading ?? ""}`, settings.brands),
     stage, live: now - updatedAt < RECENT && !["posted", "scheduled", "archived"].includes(stage),
     poster: await poster(directory),
-    versions: exports.map(file => ({ file: `exports/${file.name}`, note: file.name })),
+    versions: exports.map(file => ({ file: file.name, note: path.basename(file.name) })),
   };
 }
 
-async function walk(directory, depth, settings, now, found, parent = null) {
+async function walk(directory, depth, settings, now, found, parent = null, root = directory) {
   if (depth < 0) return;
-  const folder = await readFolder(directory, settings, now).catch(() => null);
+  const top = !parent && directory !== root;
+  const folder = await readFolder(directory, settings, now, { top }).catch(() => null);
   if (folder) {
     folder.parent = parent;
     found.push(folder);
   }
   for (const entry of await entries(directory)) {
     if (!entry.isDirectory() || skip.has(entry.name) || entry.name.startsWith(".")) continue;
-    if (folder && ["exports", "hf", "previews", "assets", "audio", "input", "references", "analysis", "reports", "review", "archive", "tools"].includes(entry.name)) continue;
-    await walk(path.join(directory, entry.name), depth - 1, settings, now, found, folder ?? parent);
+    if (folder && internal.has(entry.name)) continue;
+    await walk(path.join(directory, entry.name), depth - 1, settings, now, found, folder ?? parent, root);
   }
 }
 

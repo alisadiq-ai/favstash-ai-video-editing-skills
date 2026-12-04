@@ -180,6 +180,30 @@ test("library shows old folders read-only with brand, project, poster and stage"
   assert.equal(JSON.stringify(await fs.readdir(nested, { recursive: true })), before);
 });
 
+test("library finds finished files in final/ or out/, and loose in a dated run folder", async context => {
+  const { library } = await import("../studio/lib/library.mjs");
+  const root = await directory(context);
+  const month = path.join(root, "26-10-october");
+  const put = async (file, text = "media") => {
+    await fs.mkdir(path.dirname(path.join(month, file)), { recursive: true });
+    await fs.writeFile(path.join(month, file), text);
+  };
+  await put("26-10-28-launch-post/final/post.mp4");
+  await put("26-10-29-carousel/out/slide-1.png");
+  await put("26-11-04-demo-clip/demo.mp4");
+  await put("26-11-05-research-only/analysis/notes.md", "# notes\n");
+  await put("26-11-06-batch/a/exports/a.mp4");
+  await put("26-11-06-batch/refs/look.jpg");
+  const found = await library(root, { library: [{ path: root, label: "Old edits" }] });
+  const reels = Object.fromEntries(found.reels.map(reel => [path.relative(month, reel.directory), reel]));
+  assert.deepEqual(Object.keys(reels).sort(),
+    ["26-10-28-launch-post", "26-10-29-carousel", "26-11-04-demo-clip", "26-11-06-batch/a"],
+    "research notes and an undated folder of references are not reels");
+  assert.equal(reels["26-10-28-launch-post"].final, "final/post.mp4");
+  assert.equal(reels["26-10-29-carousel"].poster, "out/slide-1.png");
+  assert.equal(reels["26-11-04-demo-clip"].final, "demo.mp4");
+});
+
 test("summary prints counts only and skips the pack checkout and Studio's caches", async context => {
   const root = await directory(context);
   const command = async (...args) => (await execute(process.execPath, [cli, ...args, "--workspace", root])).stdout.trim();
