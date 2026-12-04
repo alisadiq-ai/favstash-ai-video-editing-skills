@@ -116,17 +116,21 @@ async function context() {
 async function link() {
   const wanted = new Map();
   const add = (name, target) => { if (!wanted.has(name)) wanted.set(name, target); };
-  const skillDirs = async root => {
+  // A skill may keep sub-skills in its own skills/ folder (a router and its styles); each is
+  // linked by its own name. Symlinked folders are not followed.
+  const skillDirs = async (root, nested = true) => {
     const found = [];
     for (const entry of await fs.readdir(root, { withFileTypes: true }).catch(() => [])) {
-      if (entry.isDirectory() && await pathExists(path.join(root, entry.name, "SKILL.md"))) found.push(path.join(root, entry.name));
+      if (!entry.isDirectory() || !(await pathExists(path.join(root, entry.name, "SKILL.md")))) continue;
+      found.push(path.join(root, entry.name));
+      if (nested) found.push(...await skillDirs(path.join(root, entry.name, "skills"), false));
     }
     return found;
   };
   if (await isStudioCheckout()) {
     for (const shelf of await fs.readdir(path.join(workspace, "skills"), { withFileTypes: true })) {
       if (!shelf.isDirectory()) continue;
-      for (const dir of await skillDirs(path.join(workspace, "skills", shelf.name))) add(path.basename(dir), dir);
+      for (const dir of await skillDirs(path.join(workspace, "skills", shelf.name), false)) add(path.basename(dir), dir);
     }
   }
   const brands = brandsPath(workspace);

@@ -38,6 +38,11 @@ test("brands resolve most specific first and stay out of the studio", async (con
   assert.equal(path.relative(workspace, await findStyle(workspace, "punchy", "backup-show")), "brands/main-show/styles/punchy");
 
   // Brand skills become discoverable under a brand-prefixed name; links are relative.
+  // A house skill's own sub-skills are linked by their own names.
+  const router = path.join(workspace, "brands", "_house", "skills", "editing");
+  await fs.mkdir(path.join(router, "skills", "talking-head"), { recursive: true });
+  await fs.writeFile(path.join(router, "SKILL.md"), "---\nname: editing\ndescription: test\n---\n");
+  await fs.writeFile(path.join(router, "skills", "talking-head", "SKILL.md"), "---\nname: talking-head\ndescription: test\n---\n");
   const own = path.join(workspace, "brands", "main-show", "skills", "yap");
   await fs.mkdir(own, { recursive: true });
   await fs.writeFile(path.join(own, "SKILL.md"), "---\nname: yap\ndescription: test\n---\n");
@@ -45,6 +50,8 @@ test("brands resolve most specific first and stay out of the studio", async (con
   for (const home of [".claude/skills", ".agents/skills"]) {
     const link = path.join(workspace, home, "main-show-yap");
     assert.equal(await fs.readlink(link), path.join("..", "..", "brands", "main-show", "skills", "yap"));
+    assert.equal(await fs.readlink(path.join(workspace, home, "talking-head")), path.join("..", "..", "brands", "_house", "skills", "editing", "skills", "talking-head"));
+    await fs.access(path.join(workspace, home, "editing", "SKILL.md"));
   }
   await fs.rm(own, { recursive: true });
   brand("link");
