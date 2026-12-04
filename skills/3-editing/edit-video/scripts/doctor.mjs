@@ -1,7 +1,11 @@
 #!/usr/bin/env node
+import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "../lib/args.mjs";
+import { brandsPath, listBrands } from "../lib/brands.mjs";
 import { pathExists } from "../lib/files.mjs";
 import { studioPath } from "../lib/paths.mjs";
 import { commandStatus } from "../lib/process.mjs";
@@ -70,6 +74,26 @@ const checks = {
   },
 };
 
+// The studio checkout: a clone of this pack used as the workspace, updated with git pull.
+// Local edits to its tracked files would collide with updates, so they're reported.
+const pack = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const gitIn = (cwd, ...rest) => spawnSync("git", rest, { cwd, encoding: "utf8" });
+let studioCheckout = null;
+if ((await fs.realpath(pack).catch(() => pack)) === (await fs.realpath(workspace).catch(() => workspace))
+    && gitIn(workspace, "rev-parse", "--is-inside-work-tree").stdout.trim() === "true") {
+  const edited = gitIn(workspace, "status", "--porcelain", "--untracked-files=no").stdout
+    .split("\n").filter(Boolean).map(line => line.slice(3));
+  const behind = Number(gitIn(workspace, "rev-list", "--count", "HEAD..@{u}").stdout.trim()) || 0;
+  studioCheckout = {
+    editedTrackedFiles: edited,
+    behindUpstream: behind,
+    brands: (await listBrands(workspace).catch(() => [])).length,
+    brandsRepository: await pathExists(path.join(brandsPath(workspace), ".git")),
+    leakGuard: gitIn(workspace, "config", "core.hooksPath").stdout.trim() === ".githooks",
+    skillsLinked: await pathExists(path.join(workspace, ".claude", "skills", "edit-video")),
+  };
+}
+
 const report = {
   schemaVersion: 1,
   workspace,
@@ -84,7 +108,12 @@ const report = {
   duplicateCheckReady: checks.ffmpeg.available && checks.pythonNumpy.available && checks.pythonPdq.available,
   freeVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.freeVoice.available,
   checks,
+  studioCheckout,
   guidance: [
+    studioCheckout?.editedTrackedFiles.length && `Studio files changed locally (${studioCheckout.editedTrackedFiles.slice(0, 5).join(", ")}): updates may collide with them. Move brand-specific changes into brands/, and offer generic fixes upstream as a pull request.`,
+    studioCheckout?.behindUpstream && `The studio is ${studioCheckout.behindUpstream} commit(s) behind: run npm run update.`,
+    studioCheckout && (!studioCheckout.brandsRepository || !studioCheckout.leakGuard) && "Run npm run brand -- init: it makes brands/ your own private repository and turns on the leak guard.",
+    studioCheckout && !studioCheckout.skillsLinked && "Run npm run brand -- link so Claude Code and Codex find the studio's and your brands' skills.",
     !checks.node.available && "Install Node.js 22 or newer.",
     (!checks.ffmpeg.available || !checks.ffprobe.available) && "Install an FFmpeg build that includes ffprobe.",
     !checks.ytDlp.available && "Install yt-dlp before URL-based reference analysis (for example: brew install yt-dlp or follow the official installer).",
@@ -114,6 +143,9 @@ if (args.json) {
   console.log(`${icon(report.breakoutCardReady)} breakout-card plates (numpy, opencv-python)${checks.swiftc.available ? " with the built-in macOS matte" : ""}`);
   console.log(`${icon(report.duplicateCheckReady)} duplicate check (pdqhash, scipy)`);
   console.log(`${icon(report.freeVoiceReady)} free local voice (Kokoro: numpy, kokoro-onnx, soundfile)${checks.freeVoice.python ? ` on ${checks.freeVoice.python}` : ""}`);
+  if (studioCheckout) {
+    console.log(`${icon(!studioCheckout.editedTrackedFiles.length)} Studio checkout${studioCheckout.editedTrackedFiles.length ? ` with ${studioCheckout.editedTrackedFiles.length} locally changed file(s)` : ", unmodified"}; ${studioCheckout.brands} brand(s); leak guard ${studioCheckout.leakGuard ? "on" : "off"}`);
+  }
   console.log(`${icon(checks.favstashCli.available)} FavStash CLI${checks.favstashCli.version ? ` ${checks.favstashCli.version}` : ""} — optional, for planning and publishing`);
   if (report.guidance.length) {
     console.log("\nNext steps:");

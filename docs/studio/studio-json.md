@@ -23,11 +23,11 @@ Every file carries `"schema": "favstash-studio/0.1"`.
   "roots": ["."],
   "brands": [
     {
-      "id": "agiguy",
-      "name": "@agiguy.ai",
+      "id": "my-show",
+      "name": "My Show",
       "color": "#A78BFA",
-      "rules": "brands/agiguy.md",
-      "favstash": { "channels": ["instagram:@agiguy.ai", "tiktok:@agiguy.ai"] }
+      "rules": "brands/my-show/brand.md",
+      "favstash": { "channels": ["instagram:@myshow", "tiktok:@myshow"] }
     }
   ],
   "disk": { "minFreeGB": 12 },
@@ -61,10 +61,34 @@ Add one without editing JSON: `npm run studio -- library <folder> --brand <id>`.
 
 ## Brand
 
-Use a workspace brand entry for most setups. For a brand that needs a folder
-manifest, write a `kind: "brand"` manifest with `schema`, `id` and `name`.
-It can also carry `color`, `rules`, `favstash` and `updatedAt`. Its descendants
-inherit the brand ID when they have no explicit brand.
+A brand is an account the creator posts as. Its rules, saved styles and channels
+live in `brands/<id>/` (the creator's own private repository, never the studio's),
+made with `npm run brand -- new <id> --name <name>`:
+
+```json
+{
+  "kind": "brand",
+  "schema": "favstash-studio/0.1",
+  "id": "my-show-backup",
+  "name": "My Show backup",
+  "extends": "my-show",
+  "rules": "brand.md",
+  "defaultStyle": "punchy-talker",
+  "references": { "creators": ["@someone-to-learn-from"], "collections": ["Hooks"] },
+  "favstash": { "account": "personal", "channels": ["instagram:@myshow_backup"] },
+  "updatedAt": "2026-11-27T09:39:52Z"
+}
+```
+
+- `extends`: inherit another brand's rules, styles, default style and FavStash
+  login; this brand's own values win. Channels are never inherited.
+- `favstash.account` / `teamId`: which login or shared team owns the channels, for
+  a creator with more than one.
+- Agents read `brand.md`, then the brands it extends, then `brands/_house/rules.md`
+  (rules every brand shares); `npm run brand -- context <id>` lists them.
+
+Studio shows folder brands next to the workspace's `brands` labels; a folder's
+descendants inherit its brand ID when they have no explicit brand.
 
 ## Project
 
@@ -74,9 +98,9 @@ Any folder. A project groups reels with one goal: a batch, a series or a campaig
 {
   "kind": "project",
   "schema": "favstash-studio/0.1",
-  "id": "agiguy-batch-4",
-  "title": "Batch 4",
-  "brand": "agiguy",
+  "id": "my-show-week-12",
+  "title": "Week 12",
+  "brand": "my-show",
   "goal": "Eight desk-series reels",
   "status": "active",
   "createdAt": "2026-11-27T08:00:00Z",
@@ -94,10 +118,10 @@ Any folder, usually inside its project's folder. One finished video and its vers
 {
   "kind": "reel",
   "schema": "favstash-studio/0.1",
-  "id": "client-ghosted",
-  "title": "Client ghosted my $17K quote",
-  "brand": "agiguy",
-  "project": "agiguy-batch-4",
+  "id": "three-hooks",
+  "title": "Three hooks for one demo",
+  "brand": "my-show",
+  "project": "my-show-week-12",
   "format": "9:16",
   "stage": "render",
   "progress": 0.62,

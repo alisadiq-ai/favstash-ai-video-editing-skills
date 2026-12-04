@@ -30,6 +30,28 @@ Preserve existing edit folders and source media. Publishing requires approval
 for the exact export, caption, destination and time; editing alone does not
 authorize it.
 
+## The studio and the creator's brands
+
+This repository is cloned once per machine and kept current, never forked or
+copied: `npm run update` pulls new skills and fixes and relinks them, and FavStash
+adds saved ideas, scheduling and analytics. Explain it to a person that way. The
+creator's own material lives in `brands/`, their private repository inside the
+clone, which this repository ignores:
+
+- `brands/<id>/`: one account's rules (`brand.md`), saved styles, own skills and
+  channels (`studio.json`). `brands/_house/`: rules every brand shares.
+- Precedence, most specific first: the brand, the brands it extends, `_house`, then
+  these skills. `npm run brand -- context <id>` lists the files to read.
+- **Never edit tracked files for one creator.** A lesson about one account goes in
+  its `brand.md`; one that holds for all their brands goes in `_house/rules.md`; one
+  that would help anyone becomes a pull request here, without names or numbers.
+  `npm run doctor` flags tracked files changed locally.
+- `npm run brand -- init` makes `brands/` its own Git repository and turns on the
+  leak guard, which blocks commits and pushes carrying a brand's names, handles or
+  `private-patterns.txt` terms. `npm run brand -- new <id> --name <name>` adds a
+  brand; `npm run brand -- link` makes the studio's and the brands' skills
+  discoverable in `.claude/skills` and `.agents/skills`.
+
 ## FavStash Studio
 
 For setup and a first edit, follow [First edit](docs/studio/FIRST_EDIT.md).

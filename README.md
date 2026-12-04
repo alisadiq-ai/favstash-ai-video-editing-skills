@@ -69,7 +69,27 @@
 
 ## FavStash Studio
 
-Open this checkout in Claude Code or Codex and paste:
+Clone this repository once and work inside it: it becomes your studio. It keeps
+getting new skills, styles and fixes (`npm run update`), and it syncs with
+[FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-studio)
+for saved ideas, scheduling and results. Don't fork it or copy the skills out: a
+fork or a copy stops getting updates.
+
+Your own material lives in `brands/`, a private repository of yours inside the
+studio. Updates never touch it, and a leak guard keeps its names out of anything
+you contribute back.
+
+```text
+brands/
+  _house/rules.md        rules all your brands share
+  my-show/brand.md       one account's voice, look, publishing rules and lessons
+  my-show/studio.json    its channels and the FavStash login that posts them
+  my-show/styles/        styles you saved with capture-style
+```
+
+A brand's rules win over your house rules, which win over the studio's.
+
+Open the checkout in Claude Code or Codex and paste:
 
 > Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.
 
@@ -98,8 +118,9 @@ No camera, no video model, no stock footage, no subscription.
 Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all seventeen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
 
 ```text
-Set up FavStash creator skills for my short-form workflow.
-Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills and follow:
+Set up FavStash Studio for my short-form workflow.
+Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills into a
+folder I'll keep as my studio, and follow:
 https://raw.githubusercontent.com/alisadiq-ai/favstash-ai-video-editing-skills/main/INSTALL_FOR_AGENTS.md
 
 Install all seventeen skills and the local media tools they need in my workspace.

@@ -28,8 +28,11 @@ Use the creator's own brand and references when they have them. Without a style
 installed, follow this guide alone with clean full-camera framing.
 
 **A saved style.** When the creator names a style of their own ("my
-*punchy-talker* style"), look for `styles/<name>/STYLE.md` and `style.json` in
-their workspace; `capture-style` makes them from reference videos. Read it before
+*punchy-talker* style"), or the brand's `defaultStyle` names one, look for
+`<name>/STYLE.md` and `style.json` in the brand's `styles/`, then the brands it
+extends, then `brands/_house/styles/`, then `styles/` at the workspace root;
+`node <skill>/scripts/brand.mjs context <brand>` lists them in that order.
+`capture-style` makes them from reference videos. Read it before
 cutting: its **Must keep** comes first, its rules set pace, joins, framing,
 captions, colour and sound, and its **Build** names the style skill to start from.
 During review, measure the export with `capture-style`'s `compare` when it is
@@ -39,7 +42,10 @@ the style first.
 
 ## Start from what exists
 
-- Read the brief, supplied references and any creator preferences. A brief from
+- Read the brief, supplied references and the brand's rules: with a `brands/`
+  folder, `node <skill>/scripts/brand.mjs context <brand>` lists the files to read,
+  most specific first; without one, `.favstash-studio/preferences.md` if it
+  exists. A rule in the brand beats the same topic here. A brief from
   `$write-script` carries the approved openings, body, proof map and
   must-keep claims. Resume the existing project for revisions and preserve prior
   cuts. Keep approved copy and the mix during a layout-only revision.

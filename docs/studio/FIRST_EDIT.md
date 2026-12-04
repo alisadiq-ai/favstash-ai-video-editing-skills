@@ -7,9 +7,12 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
 ## For the agent
 
 1. **Locate the pack and workspace.** Verify the checkout and read its
-   [AGENTS.md](../../AGENTS.md). Use the user's active creator workspace if it
-   is clear. Otherwise ask in one message where to keep new work, what footage
-   to use, and what the first reel should communicate. Keep source footage in
+   [AGENTS.md](../../AGENTS.md). The checkout itself is the studio workspace
+   unless the user already works in another creator folder. Ask in one message
+   what footage to use, which account it's for and what the first reel should
+   communicate. Make that account a brand (`npm run brand -- init`, then
+   `npm run brand -- new <id> --name <name> --channels instagram:@handle`) and
+   fill its `brand.md` from what the user tells you. Keep source footage in
    place and allocate a new reel for the edit.
 2. **Reuse the tools already installed.** Follow [Install the skills](../../INSTALL_FOR_AGENTS.md)
    for project-scoped skill installation and local editing prerequisites.
@@ -51,9 +54,9 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
 
 ## How projects are organized
 
-Choose brand handles in the workspace's `.favstash-studio/studio.json` and
-optionally reference brand rules with `brands[].rules`. Brands are metadata
-and can represent existing accounts. For a new series or batch, create a project
+Each account is a brand folder in `brands/` (see the
+[contract](studio-json.md#brand)); Studio shows them with their reels. A label in
+the workspace's `brands` list still works for matching old folders by name. For a new series or batch, create a project
 manifest in a fresh project folder as described in the contract and use its
 `id` in each reel. The folder layout remains up to the agent. For a standalone
 edit, skip the project field. Use `npm run studio -- scan --root <path>` to

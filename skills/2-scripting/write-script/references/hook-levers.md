@@ -70,3 +70,8 @@ and fit with the creator's voice. If every hook scores ✅ everywhere, rate agai
 most have one or two weak dimensions. The idea matters more than the written hook,
 the written hook more than the spoken delivery, and a visual gimmick least. A weak
 topic can't be rescued by a strong line; go back to the viewer or the angle.
+
+Make the final call holistically: would this opening, with this body, beat the
+account's typical post? In a blind test on other creators' reels that one question
+predicted winners best; specificity and a distinct voice carried signal, while
+curiosity and stakes carried less. Break ties on specificity and voice.

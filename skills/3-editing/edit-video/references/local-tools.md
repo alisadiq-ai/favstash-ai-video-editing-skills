@@ -42,8 +42,17 @@ the pack's pinned HyperFrames 0.8.32 runtime and GSAP 3.14.2:
 node <skill>/scripts/init-workspace.mjs --workspace /path/to/project --install
 ```
 
-It creates `.favstash-studio/runtime/` and a short optional preferences file,
-preserving existing preferences and existing HyperFrames or GSAP versions.
+It creates `.favstash-studio/runtime/` and, in a workspace without brands, a short
+optional preferences file, preserving existing preferences and existing
+HyperFrames or GSAP versions.
+
+**Brands.** A creator with more than one channel, or a studio checkout, keeps each
+account's rules in `brands/<brand>/` instead: `node <skill>/scripts/brand.mjs init`
+makes `brands/` (its own private Git repository, with `_house/` for rules every
+brand shares), `brand.mjs new <id> --name <name>` adds a brand, and
+`brand.mjs context <id>` prints what to read, where its saved styles live and which
+FavStash login and channels post for it. New rules and lessons about one account go
+in its `brand.md`; never into this skill's files.
 Without `--install`, it prepares files only. Use the installed CLI's `--help` to
 find the commands for that version. Keep a composition seekable, use local media
 and retain source beside the export. Do not vendor renderer source into the pack.

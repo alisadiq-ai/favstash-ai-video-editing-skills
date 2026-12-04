@@ -13,12 +13,23 @@ for "go".
 FavStash does the posting and the analytics. For Codex and Claude Code, its CLI
 bridge uploads local files; see
 [connecting FavStash](references/favstash-connection.md). The FavStash tools describe
-their own current parameters, so read them instead of guessing.
+their own current parameters, so read them instead of guessing. What the platforms
+reward and how to judge results: [platform rules](references/platform-rules.md).
 
-## 1. Export once from the master
+## 1. Export once per platform, at the best quality it takes
 
-Export a high-quality master (ProRes or similar) from the editor, then encode the
-delivery file once. A tested starting point for 1080×1920, 30 fps, SDR Rec.709:
+Export a high-quality master (ProRes, or a 4K PNG sequence from a coded build),
+then encode **one delivery file per platform** straight from it. Never upload a
+review export or re-encode a file that is already compressed: each pass costs
+detail the platform's own encode then loses again.
+
+- **Instagram and TikTok** serve at most 1080p: 1080×1920 at high quality (the
+  command below, or a lower CRF), staying under about 24 Mbps.
+- **YouTube Shorts** gives 4K uploads its better encodes: when the master is 4K,
+  upload native 2160×3840 at a high bitrate, as its own post rather than the
+  Instagram file. Check the size limit of the upload route.
+
+A tested starting point for 1080×1920, 30 fps, SDR Rec.709:
 
 ```bash
 ffmpeg -i master.mov -c:v libx264 -preset slow -crf 16 -maxrate 24M -bufsize 48M \
@@ -77,8 +88,10 @@ Show the package: files, covers, caption, accounts, settings, times. Send after 
 
 - Create one post per variant with its own stable request ID, then read each one
   back: media, cover, caption, settings and time. Once live, check its status and URL.
-- Compare variants at equal ages, usually after two or three days. If viewers leave
-  in the first two or three seconds, rebuild the opening before touching the body.
+- Compare variants at equal ages, usually after two or three days, on rates:
+  3-second skip, average watch time, likes and sends per reach, follows. If viewers
+  leave in the first two or three seconds, rebuild the opening before touching the
+  body. Judge a format on medians across five or more posts, trials with trials.
 - Record one next test and hand it to `find-ideas`. Missing metrics are unknown,
   not zero; never promise reach from an edit alone.
 - After everything is confirmed, delete regenerable scratch (test renders, frame

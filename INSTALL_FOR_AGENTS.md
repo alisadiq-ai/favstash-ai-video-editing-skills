@@ -7,18 +7,26 @@ sign-in. This setup does not authorize publishing, scheduling or uploads.
 
 Repository: [alisadiq-ai/favstash-ai-video-editing-skills](https://github.com/alisadiq-ai/favstash-ai-video-editing-skills).
 
-## 1. Locate the workspace and clone the pack
+## 1. Clone the studio
 
-Detect the current agent, operating system and available package manager. Use
-the active creator project when one exists; otherwise ask where the user wants
-their footage and edits to live. Do not use a temporary directory as the lasting
-installation. If you only have hosted chat access, hand these instructions to a
-local coding agent; do not report local installation as complete.
+Detect the current agent, operating system and available package manager. If you
+only have hosted chat access, hand these instructions to a local coding agent; do
+not report local installation as complete. There are two routes; recommend the
+first and explain it that way:
 
-In the commands below, substitute real absolute paths for `<workspace>` and
-`<pack>`. Run commands separately and inspect failures before continuing.
+- **The studio (recommended).** Clone once into a lasting folder the user picks
+  (for example `~/favstash-studio`) and work inside it: the clone is both `<pack>`
+  and `<workspace>`. It stays current with `npm run update` and syncs with
+  FavStash; the user's brands live in `brands/`, their own private repository
+  (step 6). Never suggest a fork or a one-time copy: both stop getting updates.
+- **Skills inside an existing project.** When the user wants to keep working in an
+  existing creator folder, use `<workspace>/.favstash-studio/skills-source` as
+  `<pack>` and install the skills into the project (step 3). Installed copies
+  don't update themselves: after `git pull` in `<pack>`, repeat step 3.
 
-Use `<workspace>/.favstash-studio/skills-source` as `<pack>` for a new clone:
+Do not use a temporary directory as the lasting installation. Substitute real
+absolute paths for `<workspace>` and `<pack>` below. Run commands separately and
+inspect failures before continuing.
 
 ```bash
 git clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills.git "<pack>"
@@ -91,7 +99,14 @@ On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
 
 ## 3. Install the skills for the current agent
 
-Run the [Agent Skills CLI](https://github.com/vercel-labs/skills) **from the creator
+**Studio route:** from the clone, run `npm run brand -- link`. It makes all
+seventeen skills, and later the brands' own, discoverable to Claude Code
+(`.claude/skills`) and Codex (`.agents/skills`) as links into the clone, so updates
+apply in place. Don't also install the plugin or copies for the same folder:
+duplicate skills confuse discovery. On Windows without symlink rights, use the
+project route's command with the clone as the workspace.
+
+**Project route:** run the [Agent Skills CLI](https://github.com/vercel-labs/skills) **from the creator
 workspace**, using the clone as its source. Choose the actual host identifier
 (for example `codex`, `claude-code` or `cursor`); inspect CLI help for other hosts.
 
@@ -181,7 +196,25 @@ publishing or analytics needs an account. Show the returned secure setup link
 when needed; the user connects providers inside FavStash. Never claim all
 platforms are ready from one successful call.
 
-## 6. Open FavStash Studio
+## 6. Set up the creator's brands (studio route)
+
+Run `npm run brand -- init`. It makes `brands/` its own Git repository, ignored by
+the studio, and turns on the leak guard. Add a brand for each account the creator
+posts as, ideally from `list_connected_social_accounts`:
+
+```bash
+npm run brand -- new <id> --name "<display name>" --channels "instagram:@handle,tiktok:@handle"
+```
+
+Use `--extends <id>` for a backup or sister account that shares another brand's
+rules, and `--account` or `--team` when another FavStash login or a team owns the
+channels. Fill each `brand.md` from the creator's answers and recent videos; put
+rules all their brands share in `brands/_house/rules.md` and terms that must stay
+private in `brands/_house/private-patterns.txt`. Offer a private remote for
+`brands/` (for example `<github-name>-studio-brands`) so it's backed up; create it
+only with the user's OK.
+
+## 7. Open FavStash Studio
 
 Studio is a local page in this pack that shows what the agent is editing, keeps a
 library of every reel and hands finished reels to FavStash. It runs on
@@ -203,11 +236,12 @@ Studio, add each folder read-only with `library <folder>`; never move, rename or
 write into those folders. `summary --json` prints counts only, which
 `favstash doctor --editing` shares with the AI Edit page.
 
-## 7. Hand off a ready workspace
+## 8. Hand off a ready workspace
 
 Report briefly:
 
-- where the seventeen skills and creator workspace live;
+- the route (studio clone or project install), where the skills and workspace
+  live, and for the studio how it updates (`npm run update`) and where brands live;
 - dependency versions and the smoke-render result;
 - whether FavStash is verified, pending sign-in/reload, unavailable or skipped,
   and through which route (CLI bridge or remote MCP);
