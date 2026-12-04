@@ -37,6 +37,7 @@ async function init({ quiet = false } = {}) {
   const root = brandsPath(workspace);
   const house = path.join(root, HOUSE);
   await fs.mkdir(house, { recursive: true });
+  await copyIfMissing(template("gitignore"), path.join(root, ".gitignore"));
   await copyIfMissing(template("README.md"), path.join(root, "README.md"));
   await copyIfMissing(template("house-rules.md"), path.join(house, "rules.md"));
   await copyIfMissing(template("private-patterns.txt"), path.join(house, "private-patterns.txt"));

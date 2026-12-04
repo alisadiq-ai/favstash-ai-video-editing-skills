@@ -19,7 +19,7 @@ The shot detection, the editing summary (camera set-ups, jump cuts, punch-ins, c
 colour-grade measures are adapted from rea-video (https://github.com/JuneYaooo/rea-video),
 Copyright 2026 JuneYaooo, Apache-2.0. NOTICE.md in this skill says what changed.
 
-Needs Python 3.10+, numpy, opencv-python, and ffmpeg/ffprobe on PATH.
+Needs Python 3.10+, the packages in requirements.txt, and ffmpeg/ffprobe on PATH.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ except ImportError:  # pragma: no cover - depends on the machine
 
 def need_media_libs() -> None:
     if cv2 is None or np is None:
-        sys.exit("Measuring needs numpy and opencv-python: python3 -m pip install numpy opencv-python")
+        sys.exit("Install NumPy and OpenCV from capture-style/requirements.txt in your editing environment.")
 
 FORMAT_VERSION = 1
 
@@ -843,6 +843,8 @@ def _wmedian(pairs: list[tuple[float, float]]) -> float | None:
 
 def measure(args) -> int:
     need_media_libs()
+    if not hasattr(cv2, "CascadeClassifier"):
+        sys.exit("Face measurement needs OpenCV 4.x. Install capture-style/requirements.txt in your editing environment.")
     video = Path(args.video).expanduser().resolve()
     out = Path(args.out).expanduser().resolve()
     if out.suffix.lower() == ".json":  # --out is a folder; meas.json means the folder meas/

@@ -78,6 +78,25 @@ test("a brand's new reels live in the brand's own edits folder, by month", async
   studio("stage", "edit", "--edit", reel);
   assert.equal(JSON.parse(await fs.readFile(path.join(reel, "studio.json"), "utf8")).stage, "edit");
 
+  const brands = path.join(workspace, "brands");
+  const media = ["input/source.mov", "previews/cut.mp4", "exports/final.mp4"];
+  for (const file of media) await fs.writeFile(path.join(reel, file), "test fixture");
+  const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "-z"], {
+    cwd: brands, encoding: "utf8",
+  }).split("\0");
+  for (const file of media) {
+    const relative = path.relative(brands, path.join(reel, file)).split(path.sep).join("/");
+    assert.ok(!untracked.includes(relative), relative);
+  }
+  const manifest = path.relative(brands, path.join(reel, "studio.json")).split(path.sep).join("/");
+  assert.ok(untracked.includes(manifest), "the reel manifest is still trackable");
+
+  const ignore = path.join(brands, ".gitignore");
+  const customIgnore = "# Creator's own rules\n/custom/\n";
+  await fs.writeFile(ignore, customIgnore);
+  brand("init");
+  assert.equal(await fs.readFile(ignore, "utf8"), customIgnore);
+
   // A brand without a folder keeps the workspace's own edits directory.
   const loose = studio("new", "Loose", "--brand", "elsewhere");
   assert.equal(path.dirname(loose), path.join(workspace, ".favstash-studio", "edits"));

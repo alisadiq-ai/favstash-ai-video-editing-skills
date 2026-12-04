@@ -74,8 +74,12 @@ it's unclear. To make it the brand's default, set `defaultStyle` in its
 
 ## 2. Measure each reference
 
-Needs Python 3.10+, `numpy`, `opencv-python` and FFmpeg
-(`python3 -m pip install numpy opencv-python`).
+Needs Python 3.10+, FFmpeg and FFprobe. Install the Python dependencies into
+your editing environment. The requirements use OpenCV 4.x for face measurement.
+
+```bash
+python3 -m pip install -r "<skill>/requirements.txt"
+```
 
 ```bash
 python3 <skill>/scripts/measure_style.py measure ref.mp4 --out .favstash-studio/style-evidence/<name>/<ref> --kind <camera|animated|screen> --words words.json

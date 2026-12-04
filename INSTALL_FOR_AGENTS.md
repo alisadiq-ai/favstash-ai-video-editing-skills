@@ -79,7 +79,9 @@ duplicate check and, optionally, `playwright` for paper-grid page captures. The
 breakout card's built-in person matte compiles with `swiftc` on macOS; elsewhere
 it takes a matte video from another tool. `animated-explainer` and
 `cartoon-character` need `numpy` for the voice and lip-sync steps, and
-`opencv-python` to build a new character. Skip these when the creator only
+`opencv-python` to build a new character. For `capture-style`, install its
+[requirements](skills/3-editing/capture-style/requirements.txt) into the same
+Python environment so it uses OpenCV 4.x. Skip these when the creator only
 needs the other styles.
 
 **The free local voice** (Kokoro through `hyperframes tts`, used by
