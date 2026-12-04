@@ -17,7 +17,6 @@ const STARTER = "Make a reel from my latest recording with the FavStash editing 
 const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
 const pct = value => `${Math.round(clamp(value) * 100)}%`;
-const number = value => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value ?? 0);
 const bytes = value => value == null ? "—" : value >= 1e9 ? `${(value / 1e9).toFixed(1)} GB` : value >= 1e6 ? `${(value / 1e6).toFixed(0)} MB` : `${Math.max(1, Math.round(value / 1e3))} KB`;
 const stamp = value => Date.parse(value ?? 0) || 0;
 function ago(value) {
@@ -204,17 +203,19 @@ function onboarding() {
 }
 function updateNow() {
   const reels = state.reels;
-  const live = reels.filter(isLive).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 6);
+  const allLive = reels.filter(isLive).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
+  const live = allLive.slice(0, 6);
   const needs = reels.filter(needsYou).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
   const fav = [...reels.filter(isScheduled).sort((a, b) => stamp(a.favstash?.scheduledFor) - stamp(b.favstash?.scheduledFor)),
     ...reels.filter(reel => isPosted(reel) && Date.now() - stamp(reel.updatedAt) < 7 * 86400000)].slice(0, 6);
   const fresh = reels.filter(isFresh).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
   const recent = reels.filter(reel => !isLive(reel) && !isFresh(reel)).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 12);
-  const many = new Set(live.map(agentName)).size > 1;
+  const many = new Set(allLive.map(agentName)).size > 1;
   setHTML("now-title", live.length
-    ? `<span class="livedot"></span>${many ? "Your agents are" : "Your agent is"} making <em>${live.length} ${live.length === 1 ? "reel" : "reels"}</em>`
+    ? `<span class="livedot"></span>${many ? "Your agents are" : "Your agent is"} making <em>${allLive.length} ${allLive.length === 1 ? "reel" : "reels"}</em>`
     : `<span class="livedot off"></span>${reels.length ? "Nothing in the works right now" : "Welcome to your studio"}`);
-  setHTML("now-sub", live.length ? "Live from your folders. Open a card to watch the cut."
+  setHTML("now-sub", allLive.length > live.length ? `Live from your folders: the ${live.length} most recent are below. Show mode maps all of them.`
+    : live.length ? "Live from your folders. Open a card to watch the cut."
     : reels.length ? `${needs.length ? `${needs.length} ${needs.length === 1 ? "reel needs" : "reels need"} you. ` : ""}Ask Claude Code or Codex for the next one and it shows up here.`
       : "Everything stays on this computer. Your agent does the editing; this is where you watch, approve and post.");
   reconcile(document.getElementById("live"), live, liveCard);
@@ -261,121 +262,347 @@ function updateLibrary() {
 }
 
 /* ---------- Show mode ---------- */
-const W = 840;
-const H = 640;
-const CX = 420;
-const CY = 320;
-const toPct = (x, y) => ({ left: (x / W * 100).toFixed(2), top: (y / H * 100).toFixed(2) });
-function planets() {
-  const brands = state.brands.filter(brand => state.reels.some(reel => reel.brand === brand.id)).slice(0, 6);
-  return brands.map((brand, i) => {
-    const angle = (-90 + i * 360 / Math.max(brands.length, 1)) * Math.PI / 180;
-    const reels = state.reels.filter(reel => reel.brand === brand.id);
-    const open = reels.filter(reel => !isPosted(reel) && reel.stage !== "archived");
-    const done = open.length ? open.reduce((sum, reel) => sum + (isScheduled(reel) || index(reel.stage) >= index("ready") ? 1 : (index(reel.stage) + clamp(reel.progress)) / index("ready")), 0) / open.length : 1;
-    return { brand, x: CX + 228 * Math.cos(angle), y: CY + 228 * Math.sin(angle), reels, live: reels.filter(isLive).length, done, c: colorOf(brand.id) };
-  });
+// A map of the studio for a second screen: the studio in the middle, its brands around it, each brand's projects
+// next and every video on the outer ring. Drawn in a 1600 × 1000 SVG; hover or click a node to follow its branch.
+const W = 1600;
+const H = 1000;
+const CX = W / 2;
+const CY = 488;
+const RX = 620;
+const RY = 345;
+const RING = { brand: .44, project: .75, video: 1 };
+const GAP = .9;
+const MAX_BRANDS = 12;
+const MAX_PROJECTS = 8;
+const MAX_VIDEOS = 64;
+const PHASES = [["Planned", "#9f9fa8"], ["In the works", "#6b9bff"], ["Needs review", "#f0a3e3"], ["Ready", "#f4f4f5"], ["Scheduled", "#a3c1ff"], ["Posted", "#8e8e97"]];
+const phase = reel => isPosted(reel) ? 5 : isScheduled(reel) ? 4 : reel.stage === "ready" ? 3 : reel.stage === "review" ? 2 : isWorking(reel) ? 1 : 0;
+const making = reel => isLive(reel) && isWorking(reel);
+const natural = (a, b) => String(a ?? "").localeCompare(String(b ?? ""), undefined, { numeric: true });
+const enc = value => encodeURIComponent(value ?? "");
+const stageText = reel => reel.stage === "brief" ? "PLANNED" : isScheduled(reel) ? "SCHEDULED" : label(reel);
+// Videos are spaced by distance along the ellipse, not by angle, so the sides are as roomy as the top.
+const ARC = (() => {
+  const steps = 1440;
+  const table = [0];
+  for (let i = 1; i <= steps; i += 1) {
+    const a = -Math.PI / 2 + (i - 1) / steps * 2 * Math.PI;
+    const b = -Math.PI / 2 + i / steps * 2 * Math.PI;
+    table.push(table[i - 1] + Math.hypot(RX * (Math.cos(b) - Math.cos(a)), RY * (Math.sin(b) - Math.sin(a))));
+  }
+  return { steps, table, total: table[steps] };
+})();
+function angleAt(share) {
+  const goal = (((share % 1) + 1) % 1) * ARC.total;
+  let lo = 0;
+  let hi = ARC.steps;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (ARC.table[mid] < goal) lo = mid; else hi = mid;
+  }
+  const f = (goal - ARC.table[lo]) / ((ARC.table[hi] - ARC.table[lo]) || 1);
+  return -Math.PI / 2 + (lo + f) / ARC.steps * 2 * Math.PI;
 }
-function satellites() {
-  const rank = reel => isLive(reel) ? 0 : needsYou(reel) ? 1 : isScheduled(reel) ? 2 : 3;
-  const picks = state.reels.filter(reel => !isPosted(reel) && reel.stage !== "archived")
-    .sort((a, b) => rank(a) - rank(b) || stamp(b.updatedAt) - stamp(a.updatedAt)).slice(0, 8);
-  return picks.map((reel, j) => {
-    const angle = (-90 + 360 / Math.max(picks.length, 1) * (j + .5)) * Math.PI / 180;
-    return { reel, x: CX + 150 * Math.cos(angle), y: CY + 150 * Math.sin(angle) };
+const meanAngle = angles => Math.atan2(angles.reduce((s, a) => s + Math.sin(a), 0), angles.reduce((s, a) => s + Math.cos(a), 0));
+const spot = (angle, ring) => [CX + RX * ring * Math.cos(angle), CY + RY * ring * Math.sin(angle)];
+const xy = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+const curve = (a0, r0, a1, r1) => ` C${xy(spot(a0, (r0 + r1) / 2))} ${xy(spot(a1, (r0 + r1) / 2))} ${xy(spot(a1, r1))}`;
+const place = (angle, ring) => `transform:translate(${spot(angle, ring).map(v => `${v.toFixed(1)}px`).join(",")})`;
+// Nudges neighbours apart along their ring until their boxes stop overlapping.
+function spread(items, ring, gapX = 8, gapY = 6) {
+  if (items.length < 2) return;
+  for (let pass = 0; pass < 90; pass += 1) {
+    let moved = false;
+    items.forEach((a, i) => {
+      const b = items[(i + 1) % items.length];
+      if (i === items.length - 1 && items.length < 3) return;
+      const [ax, ay] = spot(a.angle, ring);
+      const [bx, by] = spot(b.angle, ring);
+      if (Math.abs(ax - bx) < (a.w + b.w) / 2 + gapX && Math.abs(ay - by) < (a.h + b.h) / 2 + gapY) {
+        a.angle -= .004;
+        b.angle += .004;
+        moved = true;
+      }
+    });
+    if (!moved) return;
+  }
+}
+function breakdown(reels) {
+  const counts = PHASES.map(() => 0);
+  for (const reel of reels) counts[phase(reel)] += 1;
+  return `<ul class="tip-phases">${PHASES.map(([name, c], i) => counts[i] ? `<li><i style="background:${c}"></i>${name}<b>${counts[i]}</b></li>` : "").join("")}</ul>`;
+}
+
+// Builds the tree (brands → projects → videos), lays it out and returns the markup for every node and edge.
+function studioMap() {
+  const reels = state.reels.filter(reel => reel.stage !== "archived");
+  const known = state.brands.map(brand => brand.id);
+  const rank = id => known.includes(id) ? known.indexOf(id) : known.length + (id ? 0 : 1);
+  const urgency = reel => making(reel) ? 0 : needsYou(reel) || isFresh(reel) ? 1 : isLive(reel) ? 2 : isScheduled(reel) ? 3 : 4;
+  const recent = list => Math.max(0, ...list.map(reel => stamp(reel.updatedAt)));
+  const ids = [...new Set(reels.map(reel => reel.brand || ""))].sort((a, b) => rank(a) - rank(b) || natural(a, b));
+  const brands = ids.slice(0, MAX_BRANDS).map(id => {
+    const mine = reels.filter(reel => (reel.brand || "") === id);
+    const groups = new Map();
+    for (const reel of mine) {
+      const pid = projectOf(reel.project) ? reel.project : "";
+      if (!groups.has(pid)) groups.set(pid, []);
+      groups.get(pid).push(reel);
+    }
+    const projects = [...groups].map(([pid, list]) => ({ pid, key: `${id}/${pid}`, title: projectOf(pid)?.title ?? "Loose videos", reels: list,
+      sorted: [...list].sort((a, b) => urgency(a) - urgency(b) || stamp(b.updatedAt) - stamp(a.updatedAt)) }))
+      .sort((a, b) => Math.min(...a.reels.map(urgency)) - Math.min(...b.reels.map(urgency)) || recent(b.reels) - recent(a.reels))
+      .slice(0, MAX_PROJECTS)
+      .sort((a, b) => (a.pid ? 0 : 1) - (b.pid ? 0 : 1) || natural(a.title, b.title));
+    return { id, name: brandOf(id)?.name ?? (id || "Unsorted"), color: id ? colorOf(id) : "#8e8e97", reels: mine, projects };
   });
+  // Fewer videos per project when a big library would crowd the ring; the rest fold into a "+N" node.
+  let per = 6;
+  const leafCount = () => brands.reduce((sum, b) => sum + b.projects.reduce((n, p) => n + Math.min(p.reels.length, per) + (p.reels.length > per ? 1 : 0), 0), 0);
+  while (per > 1 && leafCount() > MAX_VIDEOS) per -= 1;
+  for (const b of brands) for (const p of b.projects) {
+    p.shown = p.sorted.slice(0, per).sort((x, y) => natural(x.id ?? x.key, y.id ?? y.key));
+    p.more = p.reels.length - p.shown.length;
+  }
+  const slots = leafCount() + brands.length * GAP;
+  const span = Math.max(slots, 18);
+  let cursor = slots >= 18 ? 0 : -slots / 2;
+  const nodes = [];
+  const edges = [];
+  const packets = [];
+  const info = new Map();
+  const pos = new Map();
+  for (const b of brands) {
+    cursor += GAP / 2;
+    const brandAngles = [];
+    for (const p of b.projects) {
+      p.leaves = [...p.shown.map(reel => ({ reel })), ...(p.more ? [{ more: p.more }] : [])];
+      for (const leaf of p.leaves) {
+        leaf.angle = angleAt((cursor + .5) / span);
+        cursor += 1;
+      }
+      p.angle = meanAngle(p.leaves.map(leaf => leaf.angle));
+      p.label = p.title.length > 18 ? `${p.title.slice(0, 17)}…` : p.title;
+      p.w = Math.round(p.label.length * 6.4 + 52);
+      p.h = 24;
+      brandAngles.push(...p.leaves.map(leaf => leaf.angle));
+    }
+    cursor += GAP / 2;
+    b.angle = meanAngle(brandAngles);
+    b.hot = b.reels.filter(making).length;
+    b.meta = `${count(b.reels.length, "VIDEO", "VIDEOS")}${b.hot ? ` · ${b.hot} LIVE` : ""}`;
+    b.w = Math.round(Math.max(b.name.length * 8.4, b.meta.length * 5.9) + 66);
+    b.h = 44;
+  }
+  spread(brands, RING.brand);
+  spread(brands.flatMap(b => b.projects), RING.project);
+  for (const b of brands) {
+    const bf = `b:${enc(b.id)}`;
+    const { hot, w } = b;
+    const initial = escape(([...b.name.replace(/^brand\s+/i, "")][0] ?? "?").toUpperCase());
+    nodes.push({ key: bf, html: `<g class="g-node g-brand${hot ? " live" : ""}" data-key="${bf}" data-f="${bf}" data-l="${bf}" data-act="pin" tabindex="0" role="button" aria-label="${escape(b.name)}: ${count(b.reels.length, "video")}" style="${place(b.angle, RING.brand)};--c:${b.color}">
+      <rect class="b-chip anchor" x="${-w / 2}" y="-22" width="${w}" height="44" rx="22"></rect><circle class="b-halo" cx="${-w / 2 + 22}" r="22"></circle>
+      <circle class="b-disc" cx="${-w / 2 + 22}" r="15"></circle><text class="b-i" x="${-w / 2 + 22}" y="5.5">${initial}</text>
+      <text class="b-n" x="${-w / 2 + 45}" y="-2">${escape(b.name)}</text><text class="b-m" x="${-w / 2 + 45}" y="12">${b.meta}</text></g>` });
+    edges.push({ key: `e:${bf}`, html: `<path class="g-edge l1${hot ? " hot" : ""}" data-key="e:${bf}" data-f="${bf}" data-l="${bf}" style="--c:${b.color};d:path('M${xy([CX, CY])}${curve(b.angle, 0, b.angle, RING.brand)}')" d="M${xy([CX, CY])}${curve(b.angle, 0, b.angle, RING.brand)}"></path>` });
+    pos.set(bf, spot(b.angle, RING.brand));
+    info.set(bf, () => `<div class="tip-h"><i style="background:${b.color}"></i><b>${escape(b.name)}</b></div>
+      <p class="tip-s">${count(b.projects.length, "project")} · ${count(b.reels.length, "video")}</p>${breakdown(b.reels)}
+      <em class="tip-hint">${pinned === bf ? "Click again to let go" : "Click to keep it in focus"}</em>`);
+    for (const p of b.projects) {
+      const pf = `p:${enc(p.key)}`;
+      const line = `${bf} ${pf}`;
+      const live = p.reels.filter(making).length;
+      const { label: title, w } = p;
+      nodes.push({ key: pf, html: `<g class="g-node g-proj${live ? " live" : ""}" data-key="${pf}" data-f="${pf}" data-l="${line}" data-act="pin" tabindex="0" role="button" aria-label="${escape(p.title)} in ${escape(b.name)}: ${count(p.reels.length, "video")}" style="${place(p.angle, RING.project)};--c:${b.color}">
+        <rect class="anchor" x="${-w / 2}" y="-12" width="${w}" height="24" rx="12"></rect><circle cx="${-w / 2 + 13}" r="3.5"></circle>
+        <text class="p-n" x="${-w / 2 + 22}" y="4">${escape(title)}</text><text class="p-c" x="${w / 2 - 11}" y="4">${p.reels.length}</text></g>` });
+      const pd = `M${xy(spot(b.angle, RING.brand))}${curve(b.angle, RING.brand, p.angle, RING.project)}`;
+      edges.push({ key: `e:${pf}`, html: `<path class="g-edge l2${live ? " hot" : ""}" data-key="e:${pf}" data-f="${pf}" data-l="${line}" style="--c:${b.color};d:path('${pd}')" d="${pd}"></path>` });
+      pos.set(pf, spot(p.angle, RING.project));
+      info.set(pf, () => `<div class="tip-h"><i style="background:${b.color}"></i><b>${escape(p.title)}</b></div>
+        <p class="tip-s">${escape(b.name)} · ${count(p.reels.length, "video")}</p>${breakdown(p.reels)}
+        <em class="tip-hint">${pinned === pf ? "Click again to let go" : "Click to keep it in focus"}</em>`);
+      for (const leaf of p.leaves) {
+        // Labels sit on the outer side of the ring, where nothing else is drawn.
+        const dx = Math.cos(leaf.angle);
+        const dy = Math.sin(leaf.angle);
+        const anchor = dx > .35 ? "start" : dx < -.35 ? "end" : "middle";
+        const tx = anchor === "middle" ? 0 : dx * 30;
+        const [ty1, ty2] = [dy * 37 - 2, dy * 37 + 11];
+        const ed = `M${xy(spot(p.angle, RING.project))}${curve(p.angle, RING.project, leaf.angle, RING.video)}`;
+        if (leaf.more) {
+          const mf = `m:${enc(p.key)}`;
+          const ml = `${line} ${mf}`;
+          nodes.push({ key: mf, html: `<a class="g-node g-more" href="#/library" data-key="${mf}" data-f="${mf}" data-l="${ml}" data-act="brand-go" data-id="${escape(b.id)}" aria-label="${leaf.more} more in the library" style="${place(leaf.angle, RING.video)}">
+            <circle class="anchor" r="17"></circle><text y="4">+${leaf.more}</text></a>` });
+          edges.push({ key: `e:${mf}`, html: `<path class="g-edge l3" data-key="e:${mf}" data-f="${mf}" data-l="${ml}" style="--c:${b.color};d:path('${ed}')" d="${ed}"></path>` });
+          pos.set(mf, spot(leaf.angle, RING.video));
+          info.set(mf, () => `<div class="tip-h"><b>${count(leaf.more, "more video")}</b></div><p class="tip-s">${escape(b.name)} › ${escape(p.title)}</p><em class="tip-hint">Click to see them in the library</em>`);
+          continue;
+        }
+        const { reel } = leaf;
+        const vf = `v:${enc(reel.key)}`;
+        const vl = `${line} ${vf}`;
+        const ph = phase(reel);
+        const c = PHASES[ph][1];
+        const hot = making(reel);
+        const src = still(reel);
+        const fill = ph >= 2 ? 1 : ph === 1 ? clamp(reel.progress) : 0;
+        const ring = 2 * Math.PI * 20.5;
+        nodes.push({ key: vf, html: `<a class="g-node g-vid${hot ? " live" : ""}${ph === 0 ? " plan" : ""}${ph === 5 ? " done" : ""}" href="#/reel/${reel.key}" data-key="${vf}" data-f="${vf}" data-l="${vl}" aria-label="${escape(reel.title)}, ${escape(stageText(reel))}" style="${place(leaf.angle, RING.video)};--t:${c}">
+          ${hot ? '<circle class="v-pulse" r="20.5"></circle>' : ""}<circle class="v-track anchor" r="20.5"></circle>
+          ${src ? `<image href="${src}" x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid slice" clip-path="url(#g-disc)"></image>` : '<path class="v-ph" d="M-4 -6 L7 0 L-4 6 Z"></path>'}
+          ${fill ? `<circle class="v-prog" r="20.5" stroke-dasharray="${(fill * ring).toFixed(1)} ${ring.toFixed(1)}" transform="rotate(-90)"></circle>` : ""}
+          <text class="v-n" x="${tx.toFixed(1)}" y="${ty1.toFixed(1)}" text-anchor="${anchor}">${escape(reel.title.length > 16 ? `${reel.title.slice(0, 15)}…` : reel.title)}</text>
+          <text class="v-s" x="${tx.toFixed(1)}" y="${ty2.toFixed(1)}" text-anchor="${anchor}">${escape(stageText(reel))}</text></a>` });
+        edges.push({ key: `e:${vf}`, html: `<path class="g-edge l3${hot ? " hot" : ""}" data-key="e:${vf}" data-f="${vf}" data-l="${vl}" style="--c:${b.color};d:path('${ed}')" d="${ed}"></path>` });
+        pos.set(vf, spot(leaf.angle, RING.video));
+        info.set(vf, () => `<div class="tip-v">${src ? `<img src="${src}" alt="">` : ""}<div>
+          <p class="tip-s">${escape(b.name)} › ${escape(p.title)}</p><b>${escape(reel.title)}</b>
+          <span class="tip-stage" style="--c:${c}">${escape(stageText(reel))}</span>${ph === 1 ? `<i class="tip-bar"><em style="width:${pct(reel.progress)};background:${c}"></em></i>` : ""}
+          <p class="tip-note">${escape(reel.note || DOING[reel.stage] || "")}${isScheduled(reel) && reel.favstash?.scheduledFor ? ` · ${escape(when(reel.favstash.scheduledFor))}` : ""}</p><p class="tip-s">${escape(agentName(reel))} · ${ago(reel.updatedAt)}</p></div></div>
+          <em class="tip-hint">Click to open it</em>`);
+        if (hot && packets.length < 14) {
+          const path = `M${xy([CX, CY])}${curve(b.angle, 0, b.angle, RING.brand)}${curve(b.angle, RING.brand, p.angle, RING.project)}${curve(p.angle, RING.project, leaf.angle, RING.video)}`;
+          const dur = 4.2 + (packets.length % 4) * .45;
+          packets.push(`<circle class="g-packet" r="2.8" fill="${b.color}" opacity="0" style="--c:${b.color}"><animateMotion dur="${dur}s" begin="${(packets.length * .61 % dur).toFixed(2)}s" repeatCount="indefinite" path="${path}"></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="${dur}s" begin="${(packets.length * .61 % dur).toFixed(2)}s" repeatCount="indefinite"></animate></circle>`);
+        }
+      }
+    }
+  }
+  return { brands, nodes, edges, packets: packets.join(""), info, pos, reels,
+    projects: brands.reduce((sum, b) => sum + b.projects.length, 0) };
+}
+let graph = null;
+let focus = null;
+let pinned = null;
+// Keeps each node and edge's element across updates, so positions glide and pulses don't restart.
+function keyed(container, items) {
+  const existing = new Map([...container.children].map(el => [el.dataset.key, el]));
+  for (const { key, html } of items) {
+    let el = existing.get(key);
+    existing.delete(key);
+    if (el && el.dataset.sig === html) continue;
+    const t = document.createElement("template");
+    t.innerHTML = `<svg>${html.trim()}</svg>`;
+    const next = t.content.firstElementChild.firstElementChild;
+    if (!el) {
+      el = next;
+      container.append(el);
+    } else {
+      for (const { name } of [...el.attributes]) if (!next.hasAttribute(name)) el.removeAttribute(name);
+      for (const { name, value } of [...next.attributes]) if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+      if (el.dataset.inner !== next.innerHTML) el.replaceChildren(...next.childNodes);
+    }
+    el.dataset.sig = html;
+    el.dataset.inner = el.innerHTML;
+  }
+  for (const el of existing.values()) el.remove();
 }
 function showView() {
-  return `<section class="show" aria-label="Show mode">
-    <div class="hud tl"><b><img src="/logo.png" alt="">FavStash Studio</b><span class="live-line"><i class="pulse"></i><span id="show-sub"></span></span></div>
+  focus = null;
+  pinned = null;
+  const rings = ["brand", "project"].map(ring => `<ellipse class="g-ring" cx="${CX}" cy="${CY}" rx="${RX * RING[ring]}" ry="${RY * RING[ring]}"></ellipse>`).join("");
+  return `<section class="show" aria-label="Show mode: a map of your studio">
+    <div class="hud tl"><b><img src="/logo.png" alt="">FavStash Studio<span class="crumb">Studio map</span></b><span class="live-line"><i class="pulse"></i><span id="show-sub"></span></span></div>
     <div class="hud tr"><span id="show-fav"></span><a class="exit" href="#/now">Exit <kbd>Esc</kbd></a></div>
-    <div class="show-stage"><svg class="sky" viewBox="0 0 840 640" role="img" aria-label="Your agents at the centre, reels in orbit and brands around them">
+    <svg class="g-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your studio in the middle, its brands around it, each brand's projects next, and every video on the outer ring">
       <defs>
-        <radialGradient id="core-halo"><stop offset="0" stop-color="#6b9bff" stop-opacity=".3"/><stop offset=".55" stop-color="#6b9bff" stop-opacity=".06"/><stop offset="1" stop-color="#6b9bff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="core-halo"><stop offset="0" stop-color="#6b9bff" stop-opacity=".32"/><stop offset=".55" stop-color="#6b9bff" stop-opacity=".07"/><stop offset="1" stop-color="#6b9bff" stop-opacity="0"/></radialGradient>
         <radialGradient id="core-fill" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#1c2335"/><stop offset="1" stop-color="#0b0d13"/></radialGradient>
-        <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#a3c1ff" stop-opacity="0"/><stop offset="1" stop-color="#a3c1ff" stop-opacity=".7"/></linearGradient>
-        <clipPath id="core-logo"><rect x="407" y="284" width="26" height="26" rx="7"/></clipPath>
+        <clipPath id="g-disc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+        <clipPath id="core-logo"><rect x="${CX - 15}" y="${CY - 38}" width="30" height="30" rx="8"/></clipPath>
       </defs>
-      <circle class="orbit" cx="420" cy="320" r="228"/>
-      <circle class="orbit" cx="420" cy="320" r="150"/>
-      <g class="spin" style="--dur:40s"><circle cx="420" cy="320" r="150" fill="none" stroke="url(#sweep)" stroke-width="1.4"/></g>
-      <g id="show-links"></g>
-      <circle class="breathe" cx="420" cy="320" r="118" fill="url(#core-halo)"/>
-      <circle cx="420" cy="320" r="64" fill="none" stroke="#fff" stroke-opacity=".05"/>
-      <circle cx="420" cy="320" r="54" fill="url(#core-fill)" stroke="#a3c1ff" stroke-opacity=".35"/>
-      <image href="/logo.png" x="407" y="284" width="26" height="26" clip-path="url(#core-logo)"/>
-      <g id="show-core"></g>
-      <g id="show-planets"></g></svg>
-      <div id="show-nodes"></div><div class="fx" id="fx"></div></div>
-    <div class="hud bl glass" id="show-gauges"></div>
-    <div class="hud br glass"><div class="head"><span>AGENT FEED</span><span id="show-usage"></span></div><ul class="ticker" id="show-ticker"></ul></div>
+      ${rings}<g id="g-edges"></g><g id="g-packets"></g>
+      <g class="g-core"><circle class="breathe" cx="${CX}" cy="${CY}" r="104" fill="url(#core-halo)"/><circle cx="${CX}" cy="${CY}" r="60" fill="url(#core-fill)" stroke="#a3c1ff" stroke-opacity=".4"/>
+        <image href="/logo.png" x="${CX - 15}" y="${CY - 38}" width="30" height="30" clip-path="url(#core-logo)"/>
+        <text class="core-t" x="${CX}" y="${CY + 10}">Your studio</text><text class="core-s" id="g-core-s" x="${CX}" y="${CY + 26}"></text></g>
+      <g id="g-nodes"></g><g id="g-fx"></g>
+    </svg>
+    <div class="g-tip glass" id="g-tip" hidden></div>
+    <div class="hud bl glass legend"><div class="head"><span>HOW TO READ IT</span></div>
+      <ul class="keys"><li><i class="k k-core"></i>Your studio</li><li><i class="k k-brand">A</i>Brand</li><li><i class="k k-proj"></i>Project</li><li><i class="k k-vid"></i>Video</li></ul>
+      <ul class="phases">${PHASES.map(([name, c]) => `<li><i style="background:${c}"></i>${name}</li>`).join("")}</ul>
+      <p>A glowing ring means an agent is working on that video right now. Hover anything to follow its branch.</p></div>
+    <div class="hud br glass"><div class="head"><span>LIVE NOW</span><span id="show-agents"></span></div><ul class="ticker live-list" id="show-live"></ul></div>
+    <div class="fx" id="fx"></div>
   </section>`;
 }
-function stat(name, value, fraction, c) {
-  return `<div class="stat"><span>${name}</span><b>${value}</b><i><em style="width:${(clamp(fraction) * 100).toFixed(1)}%;background:${c}"></em></i></div>`;
-}
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function updateShow() {
-  const ps = planets();
-  const sats = satellites();
-  const working = new Set(state.reels.filter(reel => isLive(reel) && isWorking(reel)).map(agentName));
-  setHTML("show-sub", `${state.reels.filter(isLive).length} LIVE · ${count(ps.length, "BRAND", "BRANDS")} · ${count(state.reels.length, "REEL", "REELS")}`);
-  setHTML("show-core", working.size
-    ? `<text x="420" y="332" text-anchor="middle" class="core-n">${working.size} ${working.size === 1 ? "AGENT" : "AGENTS"}</text><text x="420" y="345" text-anchor="middle" class="core-l">WORKING</text>`
-    : `<text x="420" y="338" text-anchor="middle" class="core-l">STANDING BY</text>`);
+  const map = studioMap();
+  graph = map;
+  const live = state.reels.filter(making).sort((a, b) => stamp(b.updatedAt) - stamp(a.updatedAt));
+  setHTML("show-sub", `${live.length} IN THE WORKS · ${count(map.brands.length, "BRAND", "BRANDS")} · ${count(map.projects, "PROJECT", "PROJECTS")} · ${count(map.reels.length, "VIDEO", "VIDEOS")}`);
+  setHTML("g-core-s", live.length ? `${live.length} LIVE ${live.length === 1 ? "EDIT" : "EDITS"}` : "ALL QUIET");
+  keyed(document.getElementById("g-edges"), map.edges);
+  keyed(document.getElementById("g-nodes"), map.nodes);
+  setHTML("g-packets", calm() ? "" : map.packets);
   const status = state.connection === "signed-in" ? "Connected" : state.demo ? "Demo" : "Not connected";
   setHTML("show-fav", `<span class="chip glass"><img src="/logo.png" alt=""><span><b>FavStash</b><small><i class="${state.connection === "signed-in" || state.demo ? "on" : ""}"></i>${status} · ${state.reels.filter(isScheduled).length} scheduled</small></span></span>`);
-  setHTML("show-links", ps.map(({ x, y, c, live }, i) => {
-    const bend = i % 2 ? .12 : -.12;
-    const d = `M420 320 Q${((420 + x) / 2 - (y - 320) * bend).toFixed(1)} ${((320 + y) / 2 + (x - 420) * bend).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    const dur = `${(3.4 + i * .5).toFixed(1)}s`;
-    const packet = live && !calm() ? `<circle r="2.4" fill="${c}" opacity="0"><animateMotion dur="${dur}" repeatCount="indefinite" path="${d}"></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="${dur}" repeatCount="indefinite"></animate></circle>` : "";
-    return `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${live ? .3 : .1}"></path>${packet}`;
-  }).join(""));
-  setHTML("show-planets", ps.map(({ brand, x, y, c, live, reels, done }) => {
-    const top = y < CY - 180;
-    const lx = top ? x + 50 : x;
-    const ly = top ? y - 4 : y + 58;
-    const anchor = top ? "start" : "middle";
-    return `<circle cx="${x}" cy="${y}" r="30" fill="#0e0f14" stroke="#fff" stroke-opacity=".07"></circle>
-      <circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"></circle>
-      <circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${(done * 226.2).toFixed(1)} 226.2" transform="rotate(-90 ${x} ${y})"${live ? ` style="filter:drop-shadow(0 0 4px ${c}80)"` : ` stroke-opacity=".3"`}></circle>
-      <text x="${x}" y="${y + 4.5}" text-anchor="middle" class="${live ? "pct" : "idle"}">${live ? `${Math.round(done * 100)}%` : "IDLE"}</text>
-      <text x="${lx}" y="${ly}" text-anchor="${anchor}" class="bn">${escape(brand.name)}</text>
-      <text x="${lx}" y="${ly + 15}" text-anchor="${anchor}" class="bm">${live} LIVE · ${count(reels.length, "REEL", "REELS")}</text>`;
-  }).join(""));
-  setHTML("show-nodes", ps.map(({ brand, x, y }) => {
-    const p = toPct(x, y);
-    return `<a class="planet-link" href="#/library" data-act="brand-go" data-id="${escape(brand.id)}" style="--x:${p.left}%;--y:${p.top}%" aria-label="${escape(brand.name)} in the library"></a>`;
-  }).join("") + sats.map(({ reel, x, y }) => {
-    const p = toPct(x, y);
-    return `<a class="sat" href="#/reel/${reel.key}" style="--x:${p.left}%;--y:${p.top}%;--c:${tint(reel)}" aria-label="${escape(reel.title)}">${frame(reel, { tag: false, scan: isLive(reel) && isWorking(reel) })}<span class="chip2">${escape(label(reel))}</span></a>`;
-  }).join(""));
-  const s = state.system;
-  const lowDisk = state.diskFloor && s?.disk && s.disk.available < state.diskFloor * 1e9;
-  setHTML("show-gauges", s?.memory && s?.disk ? `<div class="head"><span>THIS COMPUTER</span></div>${[
-    stat("CPU", `${s.cpu ?? 0}%`, (s.cpu ?? 0) / 100, "#6b9bff"),
-    stat("MEMORY", pct(1 - s.memory.available / s.memory.total), 1 - s.memory.available / s.memory.total, "#f0a3e3"),
-    stat("DISK FREE", bytes(s.disk.available), s.disk.available / s.disk.total, lowDisk ? "#fbbf24" : "#34d399")].join("")}` : "");
-  const usage = state.usage ? Object.values(state.usage).reduce((sum, row) => ({ output: sum.output + (row?.output ?? 0), cached: sum.cached + (row?.cached ?? 0) }), { output: 0, cached: 0 }) : null;
-  setHTML("show-usage", usage ? `24H · ${number(usage.output)} OUT · ${number(usage.cached)} CACHED` : "");
-  const seen = new Set();
-  const feed = state.reels.flatMap(reel => (reel.activity ?? []).map(item => ({ ...item, reel }))).sort((a, b) => stamp(b.t) - stamp(a.t))
-    .filter(({ reel, note, event }) => !seen.has(`${reel.key}|${note ?? event}`) && seen.add(`${reel.key}|${note ?? event}`)).slice(0, 4);
-  setHTML("show-ticker", feed.map(({ reel, note, event }) => `<li><i style="background:${tint(reel)}"></i><b>${escape(agentName(reel))}</b><span>${escape(reel.title)} · ${escape(note ?? event)}</span></li>`).join(""));
+  const agents = [...new Set(live.map(agentName))];
+  setHTML("show-agents", agents.length ? agents.join(" · ").toUpperCase() : "");
+  setHTML("show-live", live.slice(0, 3).map(reel => {
+    const f = `v:${enc(reel.key)}`;
+    const path = [brandOf(reel.brand)?.name ?? "Unsorted", projectOf(reel.project)?.title].filter(Boolean).map(escape).join(" › ");
+    return `<li><a href="#/reel/${reel.key}" data-f="${f}" data-l="${f}"><i style="background:${reel.brand ? colorOf(reel.brand) : "#8e8e97"}"></i><span><b>${escape(reel.title)}</b><small>${path}</small></span><em style="color:${PHASES[phase(reel)][1]}">${escape(stageText(reel))}</em></a></li>`;
+  }).join("") || '<li class="quiet">Nothing in the works. Ask Claude Code or Codex for the next video.</li>');
+  applyFocus();
 }
+// Highlights the hovered (or clicked) node's whole branch: what it belongs to and everything under it.
+function applyFocus() {
+  const show = document.querySelector(".show");
+  if (!show) return;
+  const target = focus ?? pinned;
+  const source = target ? show.querySelector(`.g-node[data-f="${CSS.escape(target)}"]`) : null;
+  const line = source ? source.dataset.l.split(" ") : [];
+  show.classList.toggle("focusing", Boolean(source));
+  for (const el of show.querySelectorAll(".g-node, .g-edge")) {
+    el.classList.toggle("on", Boolean(source) && (el.dataset.l.split(" ").includes(target) || line.includes(el.dataset.f)));
+  }
+  const tip = document.getElementById("g-tip");
+  const text = source && graph?.info.get(target);
+  if (!text) {
+    tip.hidden = true;
+    return;
+  }
+  setHTML("g-tip", text());
+  tip.hidden = false;
+  const box = show.getBoundingClientRect();
+  const r = (source.querySelector(".anchor") ?? source).getBoundingClientRect();
+  const right = r.left + r.width / 2 - box.left < box.width / 2;
+  const left = right ? r.right - box.left + 16 : r.left - box.left - tip.offsetWidth - 16;
+  const top = r.top - box.top + r.height / 2 - tip.offsetHeight / 2;
+  tip.style.left = `${Math.max(12, Math.min(box.width - tip.offsetWidth - 12, left))}px`;
+  tip.style.top = `${Math.max(12, Math.min(box.height - tip.offsetHeight - 12, top))}px`;
+}
+function hovered(event) {
+  if (base !== "show") return;
+  const next = event.target.closest?.(".show [data-f]")?.dataset.f ?? null;
+  if (next === focus) return;
+  focus = next;
+  applyFocus();
+}
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function fx(kind, reel, title) {
   const layer = document.getElementById("fx");
   if (!layer || calm()) return;
-  const p = planets().find(item => item.brand.id === reel?.brand);
-  const sat = satellites().find(item => item.reel.key === reel?.key);
-  const at = kind === "stage" && sat ? toPct(sat.x, sat.y) : p ? toPct(p.x, p.y) : { left: 50, top: 50 };
-  const color = p?.c ?? "#6b9bff";
+  const color = reel?.brand ? colorOf(reel.brand) : "#6b9bff";
+  const at = graph?.pos.get(`v:${enc(reel?.key)}`) ?? graph?.pos.get(`b:${enc(reel?.brand)}`);
+  if (at) {
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("class", "fx-ring");
+    ring.setAttribute("cx", at[0].toFixed(1));
+    ring.setAttribute("cy", at[1].toFixed(1));
+    ring.setAttribute("r", "26");
+    ring.style.stroke = color;
+    document.getElementById("g-fx")?.append(ring);
+    setTimeout(() => ring.remove(), 2000);
+  }
+  const path = [brandOf(reel?.brand)?.name, projectOf(reel?.project)?.title].filter(Boolean).map(escape).join(" › ");
   const wrap = document.createElement("div");
   wrap.className = kind;
-  wrap.style.cssText = `--cx:50%;--cy:50%;--tx:${at.left}%;--ty:${at.top}%;--tc:${color}`;
-  wrap.innerHTML = `${kind === "stage" ? "" : '<span class="spark"></span>'}<span class="ring"></span>
-    <div class="bulletin"><i style="background:${color}"></i><b>${escape(title)}</b><span>${escape(reel?.title ?? "")}</span>${p ? `<em>${escape(p.brand.name)}</em>` : ""}</div>`;
+  wrap.innerHTML = `<div class="bulletin"><i style="background:${color}"></i><b>${escape(title)}</b><span>${escape(reel?.title ?? "")}</span>${path ? `<em>${path}</em>` : ""}</div>`;
   layer.append(wrap);
   setTimeout(() => wrap.remove(), 3500);
 }
@@ -559,6 +786,10 @@ function ask(title, intro, text, button = "Copy") {
   area.setSelectionRange(area.value.length, area.value.length);
 }
 document.addEventListener("click", event => {
+  if (base === "show" && pinned && event.target.closest(".show") && !event.target.closest("[data-f]")) {
+    pinned = null;
+    applyFocus();
+  }
   const el = event.target.closest("[data-act]");
   if (!el) return;
   const act = el.dataset.act;
@@ -581,6 +812,7 @@ document.addEventListener("click", event => {
   if (act === "status") { statusFilter = el.dataset.id; updateLibrary(); }
   if (act === "brand") { brandFilter = el.dataset.id; updateLibrary(); }
   if (act === "brand-go") { brandFilter = el.dataset.id; statusFilter = "all"; }
+  if (act === "pin") { pinned = pinned === el.dataset.f ? null : el.dataset.f; applyFocus(); }
   if (act === "dcopy") { copy(dialog.querySelector("textarea").value); dialog.close(); }
   if (act === "dclose") dialog.close();
 });
@@ -589,10 +821,14 @@ document.addEventListener("input", event => {
 });
 scrim.addEventListener("click", () => { location.hash = `#/${base}`; });
 document.addEventListener("keydown", event => {
+  if (base === "show" && event.key === "Enter" && event.target.dataset?.act === "pin") event.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   if (event.key !== "Escape" || dialog.open) return;
   if (!drawer.hidden) location.hash = `#/${base}`;
+  else if (base === "show" && pinned) { pinned = null; applyFocus(); }
   else if (base === "show") location.hash = "#/now";
 });
+document.addEventListener("pointerover", hovered);
+document.addEventListener("focusin", hovered);
 window.addEventListener("hashchange", () => {
   if (dialog.open) dialog.close();
   render();

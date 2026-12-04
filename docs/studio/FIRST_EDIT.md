@@ -43,7 +43,7 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
    `--session <id>`. Read the [edit-video skill](../../skills/3-editing/edit-video/SKILL.md)
    and use the requested style. Use the newly created run and write the
    [manifest](studio-json.md) at real milestones. Declare a poster and preview
-   export when available. The reel detail opens directly from Mission Control
+   export when available. The reel detail opens directly from Show mode
    and plays local previews.
 5. **Review the first cut.** Verify the file decodes and follow the edit skill's
    review gates before asking for sign-off. Mark it ready after approval.

@@ -74,7 +74,7 @@
 ## FavStash Studio
 
 <p align="center">
-  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode: a live view of Claude Code and Codex making short-form videos for four brands, with progress rings, reels in orbit, an agent feed and CPU, memory and disk stats" /></a>
+  <a href="docs/studio/FIRST_EDIT.md"><img src="assets/studio/favstash-studio-show-mode.webp" alt="FavStash Studio Show mode, a map of the studio on sample data: the studio in the middle, ten brands around it, each brand's projects, and every video on the outer ring with its stage, from planned and scripting to editing, review and posted" /></a>
 </p>
 
 **Watch your agents make every reel.** Studio is a dashboard on your own computer.
@@ -83,12 +83,12 @@ from your folders, from brief and script to edit, render and review.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-now.webp" alt="FavStash Studio Now view: four reels in progress with their stage, agent and progress, and the reels that need your review" /><br /><b>Now</b>: every reel in the works, what the agent is doing and what needs you.</td>
+    <td width="50%" valign="top"><img src="assets/studio/favstash-studio-now.webp" alt="FavStash Studio Now view: the latest reels in progress with their brand, project, stage, agent and progress" /><br /><b>Now</b>: every reel in the works, what the agent is doing and what needs you.</td>
     <td width="50%" valign="top"><img src="assets/studio/favstash-studio-reel-review.webp" alt="Reviewing a reel in FavStash Studio: the first cut, its stage, its versions and buttons to approve it or ask for changes" /><br /><b>Review</b>: watch the cut, then approve it or ask for changes.</td>
   </tr>
 </table>
 
-- **Show mode** is mission control for a second screen: each brand's progress, the agent feed, and this computer's CPU, memory, disk and token use.
+- **Show mode** maps the whole studio on a second screen: brands, their projects and every video, with live edits glowing. Hover any brand or project to follow its branch.
 - **Library** keeps every reel you've made, by brand and status. **Storage** shows what can be cleared once a post is live.
 - **Private**: it runs on localhost, only reads your folders and never deletes anything itself.
 
