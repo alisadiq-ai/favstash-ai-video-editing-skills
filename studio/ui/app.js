@@ -9,7 +9,8 @@ const TRACK = ["brief", "script", "storyboard", "edit", "render", "review", "rea
 const SHORT = { brief: "Brief", script: "Script", storyboard: "Board", edit: "Edit", render: "Render", review: "Review", ready: "Ready" };
 const DOING = { brief: "Reading the brief", script: "Writing the script", storyboard: "Planning the shots", edit: "Editing", render: "Rendering",
   review: "Waiting for your review", ready: "Ready to post", scheduled: "Scheduled", posted: "Posted", archived: "Finished" };
-const PALETTE = ["#6b9bff", "#f0a3e3", "#34d399", "#fbbf24", "#a3c1ff", "#fb923c"];
+// Green is kept out of brand colours: in Show mode a green ring means a video is done.
+const PALETTE = ["#6b9bff", "#f0a3e3", "#fbbf24", "#a78bfa", "#fb923c", "#22d3ee"];
 const LIVE_WINDOW = 2 * 60 * 60 * 1000;
 const SETUP = "Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.";
 const STARTER = "Make a reel from my latest recording with the FavStash editing skills and track it in FavStash Studio.";
@@ -275,7 +276,10 @@ const GAP = .9;
 const MAX_BRANDS = 12;
 const MAX_PROJECTS = 8;
 const MAX_VIDEOS = 64;
-const PHASES = [["Planned", "#9f9fa8"], ["In the works", "#6b9bff"], ["Needs review", "#f0a3e3"], ["Ready", "#f4f4f5"], ["Scheduled", "#a3c1ff"], ["Posted", "#8e8e97"]];
+const DONE = "#34d399";
+const PHASES = [["Planned", "#9f9fa8"], ["In the works", "#6b9bff"], ["Needs review", "#f0a3e3"], ["Ready", DONE], ["Scheduled", DONE], ["Posted", DONE]];
+// The legend groups the three finished phases under one green ring.
+const RINGS = [["Planned", "#9f9fa8", "plan"], ["In the works", "#6b9bff", ""], ["Needs review", "#f0a3e3", ""], ["Done", DONE, ""]];
 const phase = reel => isPosted(reel) ? 5 : isScheduled(reel) ? 4 : reel.stage === "ready" ? 3 : reel.stage === "review" ? 2 : isWorking(reel) ? 1 : 0;
 const making = reel => isLive(reel) && isWorking(reel);
 const natural = (a, b) => String(a ?? "").localeCompare(String(b ?? ""), undefined, { numeric: true });
@@ -523,8 +527,8 @@ function showView() {
     <div class="g-tip glass" id="g-tip" hidden></div>
     <div class="hud bl glass legend"><div class="head"><span>HOW TO READ IT</span></div>
       <ul class="keys"><li><i class="k k-core"></i>Your studio</li><li><i class="k k-brand">A</i>Brand</li><li><i class="k k-proj"></i>Project</li><li><i class="k k-vid"></i>Video</li></ul>
-      <ul class="phases">${PHASES.map(([name, c]) => `<li><i style="background:${c}"></i>${name}</li>`).join("")}</ul>
-      <p>A glowing ring means an agent is working on that video right now. Hover anything to follow its branch.</p></div>
+      <ul class="phases">${RINGS.map(([name, c, kind]) => `<li><i class="${kind}" style="--t:${c}"></i>${name}</li>`).join("")}</ul>
+      <p>Green ring: done (ready, scheduled or posted). Glowing ring: an agent is on it now. Hover to follow a branch.</p></div>
     <div class="hud br glass"><div class="head"><span>LIVE NOW</span><span id="show-agents"></span></div><ul class="ticker live-list" id="show-live"></ul></div>
     <div class="fx" id="fx"></div>
   </section>`;

@@ -6,7 +6,8 @@ import { hub, manifestAt } from "./workspace.mjs";
 
 // Placeholder names on purpose: the demo shows the shape of a busy studio (brands, their projects and the
 // videos in each), not anybody's real channels.
-const BRAND_COLORS = ["#6b9bff", "#f0a3e3", "#34d399", "#fbbf24", "#fb923c", "#a78bfa", "#22d3ee", "#f87171", "#a3e635", "#e879f9"];
+// No greens: in Show mode a green ring means a video is done.
+const BRAND_COLORS = ["#6b9bff", "#f0a3e3", "#fbbf24", "#fb923c", "#a78bfa", "#22d3ee", "#f87171", "#e879f9", "#d4a373", "#38bdf8"];
 // Videos per project, brand by brand: Brand A has two projects with 3 and 2 videos, and so on.
 const PLAN = [[3, 2], [2, 2, 1], [4], [2, 2], [3, 1], [2, 2], [3], [2, 1, 2], [3], [2, 2]];
 const PROJECT_NAMES = ["Project 1", "Project 2", "Project X"];
