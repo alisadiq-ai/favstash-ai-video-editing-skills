@@ -65,6 +65,18 @@
   <a href="#pick-a-style"><img src="assets/hero-styles.jpg" alt="Ten looks, every frame drawn by an agent in code: an animated explainer, a 3D Blender sitcom scene, 99 film looks, a cartoon of the pack's creator, a product ad and five talking-head styles" /></a>
 </p>
 
+## FavStash Studio
+
+Open this checkout in Claude Code or Codex and paste:
+
+> Set up FavStash Studio from this checkout following docs/studio/FIRST_EDIT.md. Open it in your in-app browser and help me make my first reel.
+
+Mission Control shows your brands, projects, and reel progress on localhost.
+Click a reel to review its current cut, versions, and activity. When you're
+ready to schedule, hand the reel back to your agent through FavStash.
+Try the synthetic demo with `npm run studio -- demo` (Node.js 22+).
+See the [first-edit guide](docs/studio/FIRST_EDIT.md) for setup.
+
 ## ✨ What you get
 
 No camera, no video model, no stock footage, no subscription.

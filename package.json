@@ -21,7 +21,8 @@
     "film-index": "node scripts/film-styles-index.mjs",
     "generate:sfx": "node scripts/generate-sfx.mjs",
     "test": "node --test",
-    "validate": "node scripts/validate-repo.mjs"
+    "validate": "node scripts/validate-repo.mjs",
+    "studio": "node studio/bin/studio.mjs"
   },
   "license": "Apache-2.0"
 }

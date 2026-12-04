@@ -168,3 +168,18 @@ Editing works without FavStash. For an approved cut, `publish-and-analyze` owns
 the delivery export, covers, variants, scheduling and results. Never publish,
 schedule or upload merely because a cut is finished or a service is connected;
 obtain approval for the exact outward action.
+
+## Show progress in FavStash Studio
+
+New runs include `studio.json` and `studio.log.ndjson`. When Studio is in use,
+keep the new reel's metadata current as the brief, script, storyboard, edit,
+render and review advance. Merge the existing metadata, set `stage`,
+`progress` (0–1), a short `note` and ISO `updatedAt`, then write to a temporary
+file in the same folder and rename it over `studio.json`. Append one JSON line
+to `studio.log.ndjson` with `t`, `event` (`stage` or `progress`), `stage`,
+`progress` and `note`. Use relative paths for declared posters and exports.
+Add preview exports under `versions`; set `final` and the `ready` stage once
+the creator approves a final. Use `agent.app` and `agent.session` only when the
+exact current runtime identity is available. Work in the new run folder and
+preserve existing edit folders. These are plain local files and the skill
+works on its own.

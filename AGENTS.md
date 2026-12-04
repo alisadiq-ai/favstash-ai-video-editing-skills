@@ -28,3 +28,13 @@ Keep creator footage, credentials, renders and private research out of Git.
 Preserve existing edit folders and source media. Publishing requires approval
 for the exact export, caption, destination and time; editing alone does not
 authorize it.
+
+## FavStash Studio
+
+For setup and a first edit, follow [First edit](docs/studio/FIRST_EDIT.md).
+Use the same local workspace from Claude Code or Codex and open the URL printed
+by `npm run studio -- open --workspace <workspace>` in the in-app browser when
+available. Studio reads the [studio.json contract](docs/studio/studio-json.md).
+Create new runs with the standalone `edit-video` entry point and update its reel
+manifest as the work advances. Treat an existing edit with no manifest as
+read-only. Record only confirmed FavStash scheduling and publishing outcomes.
