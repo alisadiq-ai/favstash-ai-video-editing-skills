@@ -348,7 +348,7 @@ flowchart LR
 | 3 · Edit | [edit-video](skills/3-editing/edit-video/SKILL.md) + a style | Cuts your takes or builds the animated video, adds captions, sound and motion graphics, and reviews the actual export |
 | 4 · Publish & learn | [publish-and-analyze](skills/4-publish-and-learn/publish-and-analyze/SKILL.md) | Exports at full quality, picks a real-frame cover, schedules after your approval and compares results |
 
-[![Complete your loop: 1 Know what to make, proven reels from your Stash and Radar, why they worked and a script built to convert; 2 Edit, your agent edits with these skills and you watch it live in Studio; 3 Post, FavStash schedules Instagram, TikTok, YouTube and LinkedIn; 4 Learn, analytics pick the next idea to test](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
+[![Complete your loop: 1 Find, Save and Radar show what's working and why; 2 Script, a hook that's already proven; 3 Edit, your agent edits, live in Studio; 4 Post, scheduled on your calendar; 5 Learn, results pick the next idea](assets/creator-loop.png)](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-loop)
 
 <a id="compare"></a>
 
