@@ -269,11 +269,18 @@ body.showing main { width: 100%; padding: 0; }
 .g-brand .b-m { fill: var(--dim); stroke-width: 0; font: 500 9px var(--mono); letter-spacing: .08em; }
 .g-brand:hover .b-chip, .g-brand:focus-visible .b-chip, .g-brand.on .b-chip { stroke-opacity: 1; fill: color-mix(in srgb, var(--c) 10%, #101116); }
 .g-proj rect { fill: #121318; stroke: var(--c); stroke-opacity: .5; }
-.g-proj circle { fill: var(--c); }
-.g-proj.live circle { animation: blink 1.6s steps(1) infinite; }
+.g-proj > circle { fill: var(--c); }
+.g-proj.live > circle { animation: blink 1.6s steps(1) infinite; }
 .g-proj .p-n { fill: var(--soft); stroke-width: 0; font: 500 11.5px var(--body); }
 .g-proj .p-c { fill: var(--dim); stroke-width: 0; font: 500 10px var(--mono); text-anchor: end; }
 .g-proj:hover rect, .g-proj:focus-visible rect { stroke-opacity: 1; }
+.g-brand.folded .b-chip, .g-proj.folded rect { stroke-dasharray: 5 4; }
+.g-node .g-fold { opacity: 0; transition: opacity .2s ease; }
+.g-node .g-fold circle { fill: #0e0f14; stroke: var(--c); stroke-width: 1.3; }
+.g-node .g-fold path { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; }
+.g-node:hover .g-fold, .g-node:focus-visible .g-fold, .g-node.folded .g-fold { opacity: 1; }
+.g-node .g-fold:hover circle { fill: color-mix(in srgb, var(--c) 32%, #0e0f14); }
+@media (hover: none) { .g-node .g-fold { opacity: 1; } }
 .g-vid .v-track { fill: #16171c; stroke: #fff; stroke-opacity: .1; stroke-width: 2.5; }
 .g-vid.plan .v-track { stroke: var(--t); stroke-opacity: .7; stroke-dasharray: 3 4; }
 .g-vid .v-prog { fill: none; stroke: var(--t); stroke-width: 2.5; stroke-linecap: round; }
@@ -310,6 +317,12 @@ body.showing main { width: 100%; padding: 0; }
 .tip-note { margin: 6px 0 0; color: var(--soft); }
 .tip-hint { display: block; margin-top: 9px; font: italic 10.5px var(--body); color: var(--dim); }
 .legend { left: 28px; bottom: 24px; width: 300px; padding: 14px 16px 12px; }
+.legend .head { width: 100%; padding: 0; border: 0; background: none; align-items: center; cursor: pointer; text-align: left; }
+.legend .head:hover, .legend .head:focus-visible { color: var(--soft); }
+.chev { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.legend.folded { width: auto; padding: 10px 14px; }
+.legend.folded .head { margin-bottom: 0; }
+.legend.folded .chev { transform: rotate(180deg); }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; list-style: none; margin: 0 0 12px; padding: 0; font: 12px var(--body); color: var(--soft); }
 .keys li { display: flex; align-items: center; gap: 10px; }
 .k { flex: none; display: inline-block; box-sizing: border-box; }

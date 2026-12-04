@@ -273,6 +273,8 @@ const RX = 620;
 const RY = 345;
 const RING = { brand: .44, project: .75, video: 1 };
 const GAP = .9;
+// A folded brand keeps this many video slots of the outer ring; a folded project keeps one.
+const FOLDED_BRAND = 2;
 const MAX_BRANDS = 12;
 const MAX_PROJECTS = 8;
 const MAX_VIDEOS = 64;
@@ -331,6 +333,32 @@ function spread(items, ring, gapX = 8, gapY = 6) {
     if (!moved) return;
   }
 }
+// What the viewer folded on this screen stays folded the next time Show mode opens.
+const saved = {
+  get(name, fallback) { try { return JSON.parse(localStorage.getItem(`favstash-studio:${name}`)) ?? fallback; } catch { return fallback; } },
+  set(name, value) { try { localStorage.setItem(`favstash-studio:${name}`, JSON.stringify(value)); } catch { /* private mode */ } },
+};
+const folded = new Set(saved.get("show-folded", []));
+let legendFolded = saved.get("legend-folded", false);
+function setFold(key, fold) {
+  if (fold === folded.has(key)) return;
+  if (fold) folded.add(key); else folded.delete(key);
+  saved.set("show-folded", [...folded]);
+  if (state && base === "show") updateShow();
+}
+// Where a node's branch leaves it: the point on its outline facing away from the studio.
+function rim(angle, w, h, out) {
+  const ux = RX * Math.cos(angle);
+  const uy = RY * Math.sin(angle);
+  const len = Math.hypot(ux, uy) || 1;
+  const t = Math.min(w / 2 / (Math.abs(ux / len) || 1e-9), h / 2 / (Math.abs(uy / len) || 1e-9)) + out;
+  return [ux / len * t, uy / len * t];
+}
+// The − / + on a brand or project, set where its branch grows from: it folds the branch away and back.
+const foldMark = (key, isFolded, [x, y], r) => `<g class="g-fold" data-act="fold" data-fold="${key}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+  <circle r="${r}"></circle><path d="M-3.5 0H3.5${isFolded ? "M0 -3.5V3.5" : ""}"></path></g>`;
+const foldHint = (key, isFolded, kids) => isFolded ? `Its ${kids} are folded away. Click + to show them.`
+  : `${pinned === key ? "Click again to let go" : "Click to keep it in focus"}. Click − to fold its ${kids} away.`;
 function breakdown(reels) {
   const counts = PHASES.map(() => 0);
   for (const reel of reels) counts[phase(reel)] += 1;
@@ -353,16 +381,19 @@ function studioMap() {
       if (!groups.has(pid)) groups.set(pid, []);
       groups.get(pid).push(reel);
     }
-    const projects = [...groups].map(([pid, list]) => ({ pid, key: `${id}/${pid}`, title: projectOf(pid)?.title ?? "Loose videos", reels: list,
+    const projects = [...groups].map(([pid, list]) => ({ pid, key: `${id}/${pid}`, f: `p:${enc(`${id}/${pid}`)}`, folded: folded.has(`p:${enc(`${id}/${pid}`)}`),
+      title: projectOf(pid)?.title ?? "Loose videos", reels: list,
       sorted: [...list].sort((a, b) => urgency(a) - urgency(b) || stamp(b.updatedAt) - stamp(a.updatedAt)) }))
       .sort((a, b) => Math.min(...a.reels.map(urgency)) - Math.min(...b.reels.map(urgency)) || recent(b.reels) - recent(a.reels))
       .slice(0, MAX_PROJECTS)
       .sort((a, b) => (a.pid ? 0 : 1) - (b.pid ? 0 : 1) || natural(a.title, b.title));
-    return { id, name: brandOf(id)?.name ?? (id || "Unsorted"), color: id ? colorOf(id) : "#8e8e97", reels: mine, projects };
+    return { id, f: `b:${enc(id)}`, folded: folded.has(`b:${enc(id)}`), name: brandOf(id)?.name ?? (id || "Unsorted"), color: id ? colorOf(id) : "#8e8e97", reels: mine, projects };
   });
   // Fewer videos per project when a big library would crowd the ring; the rest fold into a "+N" node.
+  // Folded branches give their room back, so the open ones can show more.
   let per = 6;
-  const leafCount = () => brands.reduce((sum, b) => sum + b.projects.reduce((n, p) => n + Math.min(p.reels.length, per) + (p.reels.length > per ? 1 : 0), 0), 0);
+  const leafCount = () => brands.reduce((sum, b) => sum + (b.folded ? FOLDED_BRAND
+    : b.projects.reduce((n, p) => n + (p.folded ? 1 : Math.min(p.reels.length, per) + (p.reels.length > per ? 1 : 0)), 0)), 0);
   while (per > 1 && leafCount() > MAX_VIDEOS) per -= 1;
   for (const b of brands) for (const p of b.projects) {
     p.shown = p.sorted.slice(0, per).sort((x, y) => natural(x.id ?? x.key, y.id ?? y.key));
@@ -376,20 +407,23 @@ function studioMap() {
   const packets = [];
   const info = new Map();
   const pos = new Map();
+  const take = () => {
+    const angle = angleAt((cursor + .5) / span);
+    cursor += 1;
+    return angle;
+  };
   for (const b of brands) {
     cursor += GAP / 2;
     const brandAngles = [];
-    for (const p of b.projects) {
-      p.leaves = [...p.shown.map(reel => ({ reel })), ...(p.more ? [{ more: p.more }] : [])];
-      for (const leaf of p.leaves) {
-        leaf.angle = angleAt((cursor + .5) / span);
-        cursor += 1;
-      }
-      p.angle = meanAngle(p.leaves.map(leaf => leaf.angle));
+    if (b.folded) for (let i = 0; i < FOLDED_BRAND; i += 1) brandAngles.push(take());
+    else for (const p of b.projects) {
+      p.leaves = p.folded ? [] : [...p.shown.map(reel => ({ reel })), ...(p.more ? [{ more: p.more }] : [])];
+      for (const leaf of p.leaves) leaf.angle = take();
+      p.angle = p.folded ? take() : meanAngle(p.leaves.map(leaf => leaf.angle));
       p.label = p.title.length > 18 ? `${p.title.slice(0, 17)}…` : p.title;
       p.w = Math.round(p.label.length * 6.4 + 52);
       p.h = 24;
-      brandAngles.push(...p.leaves.map(leaf => leaf.angle));
+      brandAngles.push(...(p.folded ? [p.angle] : p.leaves.map(leaf => leaf.angle)));
     }
     cursor += GAP / 2;
     b.angle = meanAngle(brandAngles);
@@ -399,34 +433,36 @@ function studioMap() {
     b.h = 44;
   }
   spread(brands, RING.brand);
-  spread(brands.flatMap(b => b.projects), RING.project);
+  spread(brands.flatMap(b => b.folded ? [] : b.projects), RING.project);
   for (const b of brands) {
-    const bf = `b:${enc(b.id)}`;
+    const bf = b.f;
     const { hot, w } = b;
     const initial = escape(([...b.name.replace(/^brand\s+/i, "")][0] ?? "?").toUpperCase());
-    nodes.push({ key: bf, html: `<g class="g-node g-brand${hot ? " live" : ""}" data-key="${bf}" data-f="${bf}" data-l="${bf}" data-act="pin" tabindex="0" role="button" aria-label="${escape(b.name)}: ${count(b.reels.length, "video")}" style="${place(b.angle, RING.brand)};--c:${b.color}">
+    nodes.push({ key: bf, html: `<g class="g-node g-brand${hot ? " live" : ""}${b.folded ? " folded" : ""}" data-key="${bf}" data-f="${bf}" data-l="${bf}" data-act="pin" tabindex="0" role="button" aria-expanded="${!b.folded}" aria-label="${escape(b.name)}: ${count(b.reels.length, "video")}" style="${place(b.angle, RING.brand)};--c:${b.color}">
       <rect class="b-chip anchor" x="${-w / 2}" y="-22" width="${w}" height="44" rx="22"></rect><circle class="b-halo" cx="${-w / 2 + 22}" r="22"></circle>
       <circle class="b-disc" cx="${-w / 2 + 22}" r="15"></circle><text class="b-i" x="${-w / 2 + 22}" y="5.5">${initial}</text>
-      <text class="b-n" x="${-w / 2 + 45}" y="-2">${escape(b.name)}</text><text class="b-m" x="${-w / 2 + 45}" y="12">${b.meta}</text></g>` });
+      <text class="b-n" x="${-w / 2 + 45}" y="-2">${escape(b.name)}</text><text class="b-m" x="${-w / 2 + 45}" y="12">${b.meta}</text>
+      ${foldMark(bf, b.folded, rim(b.angle, w, 44, 3), 9)}</g>` });
     edges.push({ key: `e:${bf}`, html: `<path class="g-edge l1${hot ? " hot" : ""}" data-key="e:${bf}" data-f="${bf}" data-l="${bf}" style="--c:${b.color};d:path('M${xy([CX, CY])}${curve(b.angle, 0, b.angle, RING.brand)}')" d="M${xy([CX, CY])}${curve(b.angle, 0, b.angle, RING.brand)}"></path>` });
     pos.set(bf, spot(b.angle, RING.brand));
     info.set(bf, () => `<div class="tip-h"><i style="background:${b.color}"></i><b>${escape(b.name)}</b></div>
       <p class="tip-s">${count(b.projects.length, "project")} · ${count(b.reels.length, "video")}</p>${breakdown(b.reels)}
-      <em class="tip-hint">${pinned === bf ? "Click again to let go" : "Click to keep it in focus"}</em>`);
-    for (const p of b.projects) {
-      const pf = `p:${enc(p.key)}`;
+      <em class="tip-hint">${foldHint(bf, b.folded, "projects")}</em>`);
+    for (const p of b.folded ? [] : b.projects) {
+      const pf = p.f;
       const line = `${bf} ${pf}`;
       const live = p.reels.filter(making).length;
       const { label: title, w } = p;
-      nodes.push({ key: pf, html: `<g class="g-node g-proj${live ? " live" : ""}" data-key="${pf}" data-f="${pf}" data-l="${line}" data-act="pin" tabindex="0" role="button" aria-label="${escape(p.title)} in ${escape(b.name)}: ${count(p.reels.length, "video")}" style="${place(p.angle, RING.project)};--c:${b.color}">
+      nodes.push({ key: pf, html: `<g class="g-node g-proj${live ? " live" : ""}${p.folded ? " folded" : ""}" data-key="${pf}" data-f="${pf}" data-l="${line}" data-act="pin" tabindex="0" role="button" aria-expanded="${!p.folded}" aria-label="${escape(p.title)} in ${escape(b.name)}: ${count(p.reels.length, "video")}" style="${place(p.angle, RING.project)};--c:${b.color}">
         <rect class="anchor" x="${-w / 2}" y="-12" width="${w}" height="24" rx="12"></rect><circle cx="${-w / 2 + 13}" r="3.5"></circle>
-        <text class="p-n" x="${-w / 2 + 22}" y="4">${escape(title)}</text><text class="p-c" x="${w / 2 - 11}" y="4">${p.reels.length}</text></g>` });
+        <text class="p-n" x="${-w / 2 + 22}" y="4">${escape(title)}</text><text class="p-c" x="${w / 2 - 11}" y="4">${p.reels.length}</text>
+        ${foldMark(pf, p.folded, rim(p.angle, w, 24, 3), 7.5)}</g>` });
       const pd = `M${xy(spot(b.angle, RING.brand))}${curve(b.angle, RING.brand, p.angle, RING.project)}`;
       edges.push({ key: `e:${pf}`, html: `<path class="g-edge l2${live ? " hot" : ""}" data-key="e:${pf}" data-f="${pf}" data-l="${line}" style="--c:${b.color};d:path('${pd}')" d="${pd}"></path>` });
       pos.set(pf, spot(p.angle, RING.project));
       info.set(pf, () => `<div class="tip-h"><i style="background:${b.color}"></i><b>${escape(p.title)}</b></div>
         <p class="tip-s">${escape(b.name)} · ${count(p.reels.length, "video")}</p>${breakdown(p.reels)}
-        <em class="tip-hint">${pinned === pf ? "Click again to let go" : "Click to keep it in focus"}</em>`);
+        <em class="tip-hint">${foldHint(pf, p.folded, "videos")}</em>`);
       for (const leaf of p.leaves) {
         // Labels sit on the outer side of the ring, where nothing else is drawn.
         const dx = Math.cos(leaf.angle);
@@ -525,10 +561,12 @@ function showView() {
       <g id="g-nodes"></g><g id="g-fx"></g>
     </svg>
     <div class="g-tip glass" id="g-tip" hidden></div>
-    <div class="hud bl glass legend"><div class="head"><span>HOW TO READ IT</span></div>
+    <div class="hud bl glass legend${legendFolded ? " folded" : ""}">
+      <button class="head" data-act="legend" aria-expanded="${!legendFolded}" aria-controls="legend-body"><span>HOW TO READ IT</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+      <div id="legend-body"${legendFolded ? " hidden" : ""}>
       <ul class="keys"><li><i class="k k-core"></i>Your studio</li><li><i class="k k-brand">A</i>Brand</li><li><i class="k k-proj"></i>Project</li><li><i class="k k-vid"></i>Video</li></ul>
       <ul class="phases">${RINGS.map(([name, c, kind]) => `<li><i class="${kind}" style="--t:${c}"></i>${name}</li>`).join("")}</ul>
-      <p>Green ring: done (ready, scheduled or posted). Glowing ring: an agent is on it now. Hover to follow a branch.</p></div>
+      <p>Green ring: done (ready, scheduled or posted). Glowing ring: an agent is on it now. Hover to follow a branch; the − on a brand or project folds it away.</p></div></div>
     <div class="hud br glass"><div class="head"><span>LIVE NOW</span><span id="show-agents"></span></div><ul class="ticker live-list" id="show-live"></ul></div>
     <div class="fx" id="fx"></div>
   </section>`;
@@ -817,6 +855,14 @@ document.addEventListener("click", event => {
   if (act === "brand") { brandFilter = el.dataset.id; updateLibrary(); }
   if (act === "brand-go") { brandFilter = el.dataset.id; statusFilter = "all"; }
   if (act === "pin") { pinned = pinned === el.dataset.f ? null : el.dataset.f; applyFocus(); }
+  if (act === "fold") setFold(el.dataset.fold, !folded.has(el.dataset.fold));
+  if (act === "legend") {
+    legendFolded = !legendFolded;
+    saved.set("legend-folded", legendFolded);
+    el.setAttribute("aria-expanded", String(!legendFolded));
+    el.closest(".legend").classList.toggle("folded", legendFolded);
+    document.getElementById("legend-body").hidden = legendFolded;
+  }
   if (act === "dcopy") { copy(dialog.querySelector("textarea").value); dialog.close(); }
   if (act === "dclose") dialog.close();
 });
@@ -826,6 +872,8 @@ document.addEventListener("input", event => {
 scrim.addEventListener("click", () => { location.hash = `#/${base}`; });
 document.addEventListener("keydown", event => {
   if (base === "show" && event.key === "Enter" && event.target.dataset?.act === "pin") event.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  // − and + fold and unfold the focused brand or project from the keyboard.
+  if (base === "show" && event.target.dataset?.act === "pin" && ["-", "+", "="].includes(event.key)) setFold(event.target.dataset.f, event.key === "-");
   if (event.key !== "Escape" || dialog.open) return;
   if (!drawer.hidden) location.hash = `#/${base}`;
   else if (base === "show" && pinned) { pinned = null; applyFocus(); }
