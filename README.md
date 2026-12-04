@@ -132,7 +132,7 @@ See the [first-edit guide](docs/studio/FIRST_EDIT.md) for setup.
 
 ## ✨ What you get
 
-No camera, no video model, no stock footage, no subscription.
+No camera, no video model, no stock footage and no extra subscription: it runs on the Claude Code or Codex plan you already have.
 
 - 🎬 **99 film looks**: whiteboard, stick figures, cel anime, manga, newsreel, 3D maps, tilt-shift, risograph and more. Each is a full style guide: layout, type, motion, camera, sound and the first frame.
 - 📺 **Reels and YouTube**: every look comes as a 9:16 reel and a 16:9 explainer in chapters.
@@ -227,6 +227,8 @@ Every look makes a 9:16 reel and a 16:9 YouTube explainer: 2–8 minutes in chap
 <!-- film-looks:end -->
 
 </details>
+
+<a id="one-sentence"></a>
 
 ## 💬 One sentence is enough
 
@@ -425,9 +427,58 @@ so use the plugin in Claude Code or in Cowork on your own computer.
 ## ❓ FAQ
 
 <details>
-<summary><b>Do I need FavStash?</b></summary>
+<summary><b>Can Claude Code or Codex make and edit videos?</b></summary>
 
-No. Research, scripting and editing work without it. FavStash adds your saved inspiration, scheduling and analytics so the loop closes. See [skills alone, or with FavStash](#compare).
+Yes, with these skills. Your agent cuts your footage, builds animation and motion graphics in code, adds captions, voice and sound, renders an MP4 on your computer and watches the export before it hands it over. It makes Instagram Reels, TikToks, YouTube Shorts and 2–8 minute YouTube explainers.
+
+</details>
+
+<details>
+<summary><b>Do I need other AI tools, API keys or credits?</b></summary>
+
+No. It runs on the Claude Code or Codex plan you already have: no video model, no image generator, no API key and no credits per video. Your agent writes every frame as code and renders it on your computer with HyperFrames and FFmpeg. Two extras are optional: ElevenLabs voices, and an image tool if you want to draw your own cartoon character.
+
+</details>
+
+<details>
+<summary><b>Is it free?</b></summary>
+
+Yes. The skills and FavStash Studio are free and open source (Apache-2.0). Videos render on your computer, so making one costs nothing beyond your Claude Code or Codex plan, and the voice can be your own recording or a free local one.
+
+</details>
+
+<details>
+<summary><b>How is this different from an AI video generator?</b></summary>
+
+A video generator turns a prompt into a clip you can't open up. Here your agent works like an editor: it cuts real footage and builds every shot in code, so text stays sharp, brand colours are exact, a character looks the same in every video and any frame can be changed and rendered again.
+
+</details>
+
+<details>
+<summary><b>Do I need to know video editing or code?</b></summary>
+
+No. Describe the video in a sentence or hand over your clips. The agent plans it, shows you two or three style frames, builds it and renders it; you ask for changes in plain words. See [one sentence is enough](#one-sentence) for examples.
+
+</details>
+
+<details>
+<summary><b>How do I install it in Claude Code or Codex?</b></summary>
+
+Paste the [one-prompt install](#install) into Claude Code or Codex. It installs the seventeen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills` or load the repo as a Claude Code plugin: see [other ways to install](#other-ways-to-install).
+
+</details>
+
+<details>
+<summary><b>What does FavStash add?</b></summary>
+
+It tells you what to make and posts it for you. Save and Radar (early access) show which reels are working in your niche and why, so your script starts from a hook that's already proven. FavStash then schedules to Instagram, TikTok, YouTube and LinkedIn once you approve, and its analytics pick your next idea. Every skill also works without an account: see [skills alone, or with FavStash](#compare).
+
+</details>
+
+<details>
+<summary><b>Can it make YouTube videos?</b></summary>
+
+Yes. Every film look has a 16:9 format for 2–8 minute explainers in chapters, with the first ten seconds and the thumbnail planned. The other styles are built for 9:16; `product-motion-ads` also cuts a 16:9 launch film.
 
 </details>
 
@@ -439,16 +490,9 @@ The agent writes a treatment, draws two or three style frames for you to check, 
 </details>
 
 <details>
-<summary><b>Does it make YouTube videos?</b></summary>
-
-Yes. Every film look has a 16:9 format for 2–8 minute explainers in chapters, with the first ten seconds and the thumbnail planned. The other styles are built for 9:16; `product-motion-ads` also cuts a 16:9 launch film.
-
-</details>
-
-<details>
 <summary><b>What runs where?</b></summary>
 
-Editing runs locally with FFmpeg and HyperFrames (Node 22+). `paper-grid`, `breakout-card`, `animated-explainer`, `3d-character`, `cartoon-character` and the duplicate check also use Python. The breakout card's built-in person matte uses Apple Vision on macOS; on other systems, supply a matte from any segmentation tool.
+Everything runs on your computer, so you don't need Premiere, After Effects or CapCut. Editing uses FFmpeg and HyperFrames (Node 22+). `paper-grid`, `breakout-card`, `animated-explainer`, `3d-character`, `cartoon-character` and the duplicate check also use Python. The breakout card's built-in person matte uses Apple Vision on macOS; on other systems, supply a matte from any segmentation tool.
 
 </details>
 
