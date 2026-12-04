@@ -46,7 +46,9 @@ several creators agree; one good or bad week is a test result, not a rule.
 
 - Search reads the username, profile name, bio, caption, hashtags and places: put
   the words people search in the caption. The caption's first line restates the
-  hook's promise.
+  hook's promise: only the opening shows before the viewer taps for more, so the
+  promise and the search words come first. A long caption unrelated to the reel
+  counts as low quality. Instagram's limit is 2,200 characters.
 - Hashtags label a post; they don't raise reach. Five at most.
 - A comment-keyword gate doesn't change reach; it converts viewers who already care.
 - Scheduling and API publishing aren't penalized. More posts are more chances at a

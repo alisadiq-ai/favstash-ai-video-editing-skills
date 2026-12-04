@@ -166,7 +166,7 @@ revision (`ad-v01`, `ad-v02`, …) and keep the earlier ones.
      `hyperframes snapshot work/ad-vNN --describe false --at …` (times in seconds:
      frame ÷ 30, rounded down to 4 decimals). `--describe false` keeps frames off
      outside vision services. Look at every PNG, fix and repeat. Keep critical text
-     inside `edit-video`'s safe area (x 72–900, y 269–1248 at 1080×1920) and measure
+     inside `edit-video`'s safe area (x 108–900, y 269–1248 at 1080×1920) and measure
      the widest line, not just its anchor. The caption zone and safe area are the
      vertical reel's; for a 16:9 film, set them from where it will play.
 6. **Render** with `hyperframes render work/ad-vNN --fps 30 --quality high --output

@@ -102,10 +102,18 @@ decorative cards and headings should not shrink or obscure it. Use full-screen
 proof when detail needs it. Change layout on meaningful beats.
 
 For an unknown destination, use this **conservative working mask** at 1080×1920:
-essential text, captions and demonstrated UI detail within **x=72..900,
-y=269..1248**. Scale proportionally for another 9:16 resolution. This is a house
-guide, not an official platform specification; check the intended app's current
-preview before publication. Footage and decorative panels can extend beyond it.
+essential text, captions and demonstrated UI detail within **x=108..900,
+y=269..1248**; the app's buttons, header and caption cover the rest. Scale
+proportionally for another 9:16 resolution. This is a house guide, not an
+official platform specification; check the intended app's current preview before
+publication. Footage and decorative panels can extend beyond it.
+
+**Tall phones crop the sides.** Instagram fills a tall screen by cutting the reel's
+edges: a 19.5:9 iPhone shows about x=52..1028 and a 20:9 Android phone about
+x=108..972, which sets the mask's left edge. Keep cards and panels that hold text
+or the explained UI inside x=108..972 as a whole, not only their text. A punch-in
+or whole-frame scale pushes edge content further out, so measure after every
+transform.
 
 Center main captions and cards on the **whole canvas, x=540**. A centered critical
 box can be at most **720 px wide** under that mask. Inset or wrap essential contents
@@ -115,19 +123,23 @@ alone does not establish safe placement. Keep eyes, mouth and focal actions clea
 of captions and expected app controls.
 
 Use one coherent type hierarchy and colors that work with the real footage.
-Start captions around 46–68 px on a 1080-wide export, usually one or two meaningful
-lines, then inspect at phone size. Preserve the actual words and keep caption
-changes aligned with speech. See [captions](references/captions.md) for detailed
-timing, translations or caption revisions. Avoid competing transcript layers.
+**Type floor:** main captions at least **72 px** in a heavy weight with a dark
+shadow or backing, and other must-read text at least **48 px**, measured on the
+final 1080-wide frame. Instagram re-encodes every upload and can serve a new reel
+at 720p for its first hours, so small type blurs first; anything smaller is
+decoration and carries no meaning. Where a style gives smaller sizes, raise them
+to the floor and re-check the layout; shorten a line rather than shrink it. Keep
+captions to one or two meaningful lines and inspect at phone size. Preserve the
+actual words and keep caption changes aligned with speech. See
+[captions](references/captions.md) for detailed timing, translations or caption
+revisions. Avoid competing transcript layers.
 Alongside captions, normally use only one brief supplementary emphasis. Headings,
 eyebrows and footers are optional, not a template to fill. Demonstrate the feature
 through motion or actual caption behavior instead of explaining the edit in text.
 Keep production notes in the report; disclose a mockup on screen when needed to
 prevent it being mistaken for real evidence. When B-roll is absent, animate the
-relevant idea rather than leave an empty pane or substitute a text-heavy slide.
-Simplifying does not mean one oversized icon: show connected state changes with
-relevant assets, such as footage entering a timeline and gaps closing. Carry an
-object through related beats; keep compact object labels subordinate to speech.
+idea with [motion graphics](references/motion-graphics.md) rather than leave an
+empty pane or a text-heavy slide.
 
 ## Sound and motion
 

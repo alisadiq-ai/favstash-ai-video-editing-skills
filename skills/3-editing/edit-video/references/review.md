@@ -21,8 +21,12 @@ that will actually be delivered, not just the composition preview.
   phrases to about a tenth of a second; keep a breather (0.3–0.7 s) only after a
   line that must land, before a demo that needs reading time and before the CTA.
   Something should change on screen every 1.5–2.5 s: list every longer stretch with
-  nothing moving and give it a beat or a cut. A slight speed-up with pitch kept is
-  fine when a real listen says it doesn't sound rushed; numbers can't make that call.
+  nothing moving and give it a beat or a cut. In every format, a change that adds
+  something (a new visual, information on screen, a spoken mini-hook, a real tool
+  action, a pacing shift) lands at least every 5–7 s; filler B-roll, sound effects
+  with no purpose and camera moves with no payoff don't count. A slight speed-up
+  with pitch kept is fine when a real listen says it doesn't sound rushed; numbers
+  can't make that call.
   In talking stretches, alternate full frame and a slight punch-in at jump cuts so
   each reads as a camera change; in a story or yap, change framing only on a new
   beat and keep it locked within a thought.
@@ -34,9 +38,14 @@ that will actually be delivered, not just the composition preview.
 - Inspect at phone size, including the longest caption, both sides of transitions
   and animated extremes. Follow the main skill's [safe-area guidance](../SKILL.md#compose-for-a-phone).
   Measure complete text/backing/shadow bounds; check face crops, ghost faces in
-  blurred fills, legible UI and collisions between captions and evidence. Tall
-  phones crop the sides, and a punch-in or whole-frame treatment pushes edge
-  content further out: check edge text again on the final delivery file.
+  blurred fills, legible UI and collisions between captions and evidence.
+- **Layout pass:** step through every beat, resting and at its animated extremes.
+  No text overlaps other text or runs onto another layer's card, nothing sticks out
+  of its card, text stays in the mask, whole cards stay in x=108..972, captions keep
+  about 24 px clear of cards and type meets the floor after every transform. A
+  beat of 0.5 s or more with the middle of the frame nearly empty reads as dead; an
+  animated counter never passes its true value. Check edge text again on the final
+  delivery file.
 - Listen when playback is available: missing syllables, cut clicks, duplicated
   voice, unwanted demo soundtracks, music masking and overlapping SFX. Align
   audible transients to events. Do not claim a listening check from signal data.

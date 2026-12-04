@@ -5,6 +5,7 @@ this viewer and topic, draft at least two hooks for each, then keep the stronges
 one, or as many as the creator wants to test, as openings A, B, C… Strong hooks
 pull two or three levers at once.
 Bracketed text is a shape to fill with true details, never a fact to reuse.
+[Hook formulas](hook-formulas.md) give 26 fuller shapes, each tied to one lever.
 
 | Lever | Shapes | Needs |
 | --- | --- | --- |
