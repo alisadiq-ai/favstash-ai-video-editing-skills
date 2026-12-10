@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FavStash Studio brand",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "favstash-studio/0.1"
+    },
+    "kind": {
+      "const": "brand"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extends": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$",
+      "description": "Another brand whose rules, styles and FavStash login this one inherits; its own values win"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$"
+    },
+    "rules": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The brand's rules file, relative to its folder (brand.md)"
+    },
+    "defaultStyle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A studio style or a saved style name used when the brief names none"
+    },
+    "references": {
+      "type": "object",
+      "description": "Who to learn from: creators to watch (handles or URLs) and FavStash collections",
+      "properties": {
+        "creators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": []
+    },
+    "favstash": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which FavStash login posts for this brand, when the creator has more than one"
+        },
+        "teamId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The FavStash team that owns the channels, when they're shared through a team"
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "platform:@handle for each connected channel this brand posts to"
+        }
+      },
+      "required": []
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "id",
+    "name"
+  ]
+}

@@ -2,7 +2,15 @@
 // times (DATA). Seek-safe: start states with gsap.set, tweens to absolute values, never two tweens on one property
 // of one element at the same time, no tl.set on an element at t=0 (use gsap.set).
 gsap.defaults({ overwrite: false });
-const D = window.DATA;
+// DATA is read when a helper runs, not when this file loads: the HyperFrames compiler merges the page's inline
+// <script> blocks (where build.py writes window.DATA) into one script after the external ones, so at load time
+// window.DATA doesn't exist yet. Capturing it here froze every render (scenes() threw before the timeline registered).
+const D = new Proxy({}, {
+  get(_, key) {
+    if (!window.DATA) throw new Error('animated-explainer: window.DATA is not set. Build the page with scripts/build.py.');
+    return window.DATA[key];
+  },
+});
 const tl = gsap.timeline({ paused: true });
 const $ = (s) => document.querySelector(s);
 const QA = (s) => Array.from(document.querySelectorAll(s));

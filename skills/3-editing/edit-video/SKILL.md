@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, film-styles, 3d-character) for the finished look, and cartoon-character for a lip-synced character."
+description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, film-styles, 3d-character) for the finished look, or a style the creator saved with capture-style, and cartoon-character for a lip-synced character."
 ---
 
 # Edit video
@@ -27,9 +27,25 @@ stay simple; a product claim may need moving proof.
 Use the creator's own brand and references when they have them. Without a style
 installed, follow this guide alone with clean full-camera framing.
 
+**A saved style.** When the creator names a style of their own ("my
+*punchy-talker* style"), or the brand's `defaultStyle` names one, look for
+`<name>/STYLE.md` and `style.json` in the brand's `styles/`, then the brands it
+extends, then `brands/_house/styles/`, then `styles/` at the workspace root;
+`node <skill>/scripts/brand.mjs context <brand>` lists them in that order.
+`capture-style` makes them from reference videos. Read it before
+cutting: its **Must keep** comes first, its rules set pace, joins, framing,
+captions, colour and sound, and its **Build** names the style skill to start from.
+During review, measure the export with `capture-style`'s `compare` when it is
+installed, and tell the creator where the edit departs from the style. When the
+creator says "edit it like this video" and wants it again later, offer to capture
+the style first.
+
 ## Start from what exists
 
-- Read the brief, supplied references and any creator preferences. A brief from
+- Read the brief, supplied references and the brand's rules: with a `brands/`
+  folder, `node <skill>/scripts/brand.mjs context <brand>` lists the files to read,
+  most specific first; without one, `.favstash-studio/preferences.md` if it
+  exists. A rule in the brand beats the same topic here. A brief from
   `$write-script` carries the approved openings, body, proof map and
   must-keep claims. Resume the existing project for revisions and preserve prior
   cuts. Keep approved copy and the mix during a layout-only revision.
@@ -86,10 +102,18 @@ decorative cards and headings should not shrink or obscure it. Use full-screen
 proof when detail needs it. Change layout on meaningful beats.
 
 For an unknown destination, use this **conservative working mask** at 1080×1920:
-essential text, captions and demonstrated UI detail within **x=72..900,
-y=269..1248**. Scale proportionally for another 9:16 resolution. This is a house
-guide, not an official platform specification; check the intended app's current
-preview before publication. Footage and decorative panels can extend beyond it.
+essential text, captions and demonstrated UI detail within **x=108..900,
+y=269..1248**; the app's buttons, header and caption cover the rest. Scale
+proportionally for another 9:16 resolution. This is a house guide, not an
+official platform specification; check the intended app's current preview before
+publication. Footage and decorative panels can extend beyond it.
+
+**Tall phones crop the sides.** Instagram fills a tall screen by cutting the reel's
+edges: a 19.5:9 iPhone shows about x=52..1028 and a 20:9 Android phone about
+x=108..972, which sets the mask's left edge. Keep cards and panels that hold text
+or the explained UI inside x=108..972 as a whole, not only their text. A punch-in
+or whole-frame scale pushes edge content further out, so measure after every
+transform.
 
 Center main captions and cards on the **whole canvas, x=540**. A centered critical
 box can be at most **720 px wide** under that mask. Inset or wrap essential contents
@@ -99,19 +123,23 @@ alone does not establish safe placement. Keep eyes, mouth and focal actions clea
 of captions and expected app controls.
 
 Use one coherent type hierarchy and colors that work with the real footage.
-Start captions around 46–68 px on a 1080-wide export, usually one or two meaningful
-lines, then inspect at phone size. Preserve the actual words and keep caption
-changes aligned with speech. See [captions](references/captions.md) for detailed
-timing, translations or caption revisions. Avoid competing transcript layers.
+**Type floor:** main captions at least **72 px** in a heavy weight with a dark
+shadow or backing, and other must-read text at least **48 px**, measured on the
+final 1080-wide frame. Instagram re-encodes every upload and can serve a new reel
+at 720p for its first hours, so small type blurs first; anything smaller is
+decoration and carries no meaning. Where a style gives smaller sizes, raise them
+to the floor and re-check the layout; shorten a line rather than shrink it. Keep
+captions to one or two meaningful lines and inspect at phone size. Preserve the
+actual words and keep caption changes aligned with speech. See
+[captions](references/captions.md) for detailed timing, translations or caption
+revisions. Avoid competing transcript layers.
 Alongside captions, normally use only one brief supplementary emphasis. Headings,
 eyebrows and footers are optional, not a template to fill. Demonstrate the feature
 through motion or actual caption behavior instead of explaining the edit in text.
 Keep production notes in the report; disclose a mockup on screen when needed to
 prevent it being mistaken for real evidence. When B-roll is absent, animate the
-relevant idea rather than leave an empty pane or substitute a text-heavy slide.
-Simplifying does not mean one oversized icon: show connected state changes with
-relevant assets, such as footage entering a timeline and gaps closing. Carry an
-object through related beats; keep compact object labels subordinate to speech.
+idea with [motion graphics](references/motion-graphics.md) rather than leave an
+empty pane or a text-heavy slide.
 
 ## Sound and motion
 
@@ -168,3 +196,18 @@ Editing works without FavStash. For an approved cut, `publish-and-analyze` owns
 the delivery export, covers, variants, scheduling and results. Never publish,
 schedule or upload merely because a cut is finished or a service is connected;
 obtain approval for the exact outward action.
+
+## Show progress in FavStash Studio
+
+New runs include `studio.json` and `studio.log.ndjson`. When Studio is in use,
+keep the new reel's metadata current as the brief, script, storyboard, edit,
+render and review advance. Merge the existing metadata, set `stage`,
+`progress` (0–1), a short `note` and ISO `updatedAt`, then write to a temporary
+file in the same folder and rename it over `studio.json`. Append one JSON line
+to `studio.log.ndjson` with `t`, `event` (`stage` or `progress`), `stage`,
+`progress` and `note`. Use relative paths for declared posters and exports.
+Add preview exports under `versions`; set `final` and the `ready` stage once
+the creator approves a final. Use `agent.app` and `agent.session` only when the
+exact current runtime identity is available. Work in the new run folder and
+preserve existing edit folders. These are plain local files and the skill
+works on its own.

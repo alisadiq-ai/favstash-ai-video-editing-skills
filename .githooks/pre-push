@@ -1,0 +1,3 @@
+#!/bin/sh
+# Leak guard: see scripts/leak-guard.mjs.
+exec node scripts/leak-guard.mjs --push

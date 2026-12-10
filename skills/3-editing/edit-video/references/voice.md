@@ -60,10 +60,21 @@ for i, line in enumerate(lines):                           # the spoken text of 
 Then run `voice.py --engine files`. It is a download of a few gigabytes with PyTorch,
 so ask before installing it.
 
-## Kokoro through HyperFrames: free, no setup
+## Kokoro through HyperFrames: free, one-time setup
 
 The workspace runtime from `edit-video` includes `hyperframes tts`, which runs the
-small Kokoro-82M model (Apache-2.0) locally. Pick a voice per speaker in the spec,
+small Kokoro-82M model (Apache-2.0) locally. It needs three Python packages. Put
+them in the workspace venv once; `voice.py` and the doctor (`freeVoiceReady`)
+find it on their own:
+
+```bash
+python3 -m venv <workspace>/.favstash-studio/venv
+<workspace>/.favstash-studio/venv/bin/pip install numpy kokoro-onnx soundfile
+```
+
+(On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`.) A Python
+that already has the packages works too; `HYPERFRAMES_PYTHON` overrides both.
+Pick a voice per speaker in the spec,
 for example `VOICES = {'host': 'am_michael', 'guest': 'bf_emma'}`
 (`hyperframes tts --list` shows them all), then:
 
@@ -71,8 +82,8 @@ for example `VOICES = {'host': 'am_michael', 'guest': 'bf_emma'}`
 python3 <edit-video>/scripts/voice.py work/<reel> --engine hyperframes --tempo 1.05
 ```
 
-It needs the `kokoro-onnx` and `soundfile` Python packages; HyperFrames says so when
-they are missing.
+If the packages are missing, `voice.py` stops with the HyperFrames error and points
+back here.
 
 ## ElevenLabs: the most natural read, exact timings
 

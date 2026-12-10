@@ -26,6 +26,18 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+      - name: Install capture-style test dependencies
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+          python3 -m venv "$RUNNER_TEMP/capture-style"
+          "$RUNNER_TEMP/capture-style/bin/python" -m pip install -r skills/3-editing/capture-style/requirements.txt
+          "$RUNNER_TEMP/capture-style/bin/python" -c 'import cv2, numpy'
+          echo "$RUNNER_TEMP/capture-style/bin" >> "$GITHUB_PATH"
       - run: npm test
       - run: npm run validate
       - name: Validate the Claude plugin

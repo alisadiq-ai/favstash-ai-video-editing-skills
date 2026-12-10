@@ -1,0 +1,4 @@
+# Keep a reel's media local. Manifests, notes and project files can be backed up.
+**/edits/**/input/
+**/edits/**/previews/
+**/edits/**/exports/

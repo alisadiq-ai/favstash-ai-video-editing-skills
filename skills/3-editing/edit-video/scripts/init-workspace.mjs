@@ -26,7 +26,9 @@ for (const directory of ["broll", "runtime"]) {
   await fs.mkdir(path.join(studio, directory), { recursive: true });
 }
 const preferences = path.join(studio, "preferences.md");
-await copyIfMissing(path.join(skill, "assets", "preferences.template.md"), preferences);
+// A workspace with brands keeps these notes per brand (brands/<id>/brand.md).
+const branded = await pathExists(path.join(workspace, "brands"));
+if (!branded) await copyIfMissing(path.join(skill, "assets", "preferences.template.md"), preferences);
 
 const packageTarget = path.join(studio, "runtime", "package.json");
 const runtimePackage = await pathExists(packageTarget) ? await readJson(packageTarget) : {
@@ -50,5 +52,5 @@ if (args.install) {
   await run("npm", ["install", "--no-audit", "--no-fund"], { cwd: path.join(studio, "runtime") });
 }
 console.log(`Runtime: ${path.join(studio, "runtime")}`);
-console.log(`Optional preferences: ${preferences}`);
+console.log(branded ? `Brands: ${path.join(workspace, "brands")}` : `Optional preferences: ${preferences}`);
 if (!args.install) console.log("Files prepared only. Use --install when this edit needs HyperFrames or the glass scaffold.");

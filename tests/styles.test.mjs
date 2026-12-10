@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import vm from "node:vm";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SHELF = { "adaptive-glass": "on-camera", "breakout-card": "on-camera", "motion-effects": "on-camera", "paper-grid": "on-camera", "text-over-footage": "on-camera",
@@ -84,6 +85,33 @@ test("animated-explainer builds a reel when installed alone", { skip: !python &&
   await fs.access(path.join(reel, "assets", "fonts", "OFL.txt"));
 });
 
+// HyperFrames' compiler merges a page's inline <script> blocks into one script placed after the external ones, so
+// explainer.js loads before build.py's `window.DATA = …` runs. It must read DATA lazily; capturing it at load time
+// froze every render.
+test("animated-explainer's timeline helpers load before window.DATA exists", async () => {
+  const source = await fs.readFile(path.join(styleDir("animated-explainer"), "assets", "explainer.js"), "utf8");
+  const timeline = new Proxy(() => timeline, { get: () => () => timeline });
+  const context = vm.createContext({
+    gsap: { defaults() {}, timeline: () => timeline, set() {}, to() {} },
+    document: { querySelector: () => null, querySelectorAll: () => [] },
+  });
+  context.window = context;
+  vm.runInContext(source, context);                         // external script: DATA not set yet
+  vm.runInContext("window.DATA = { END: 12.5, SC: [] };", context);  // the merged inline script, afterwards
+  assert.equal(vm.runInContext("D.END", context), 12.5);
+  assert.doesNotThrow(() => vm.runInContext("D.SC.forEach(() => {})", context));
+});
+
+test("animated-explainer finds cartoon-character in a clone of the whole pack", { skip: !python && "python3 not available" }, () => {
+  const env = { ...process.env };
+  delete env.FAVSTASH_CARTOON;
+  const scripts = path.join(styleDir("animated-explainer"), "scripts");
+  const result = spawnSync("python3", ["-B", "-c", `import sys; sys.path.insert(0, ${JSON.stringify(scripts)}); import build; print(build.find_cartoon())`],
+    { encoding: "utf8", env });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), styleDir("cartoon-character"));
+});
+
 test("animated-explainer names cartoon-character when a character is missing", { skip: !python && "python3 not available" }, async (context) => {
   const installed = await installAlone(context, "animated-explainer");
   const { reel, env } = await tinyReel(context, "'ali'");
@@ -152,11 +180,13 @@ test("film-styles ships every style with reel and YouTube formats and working li
     assert.match(text, /^### Reel \(1080×1920\)$/m, `${folder}: missing its reel format`);
     assert.match(text, /^### YouTube \(1920×1080\)$/m, `${folder}: missing its YouTube format`);
     assert.doesNotMatch(text, /DEMO\.md|Opuscar|Lemo ?Lab|Clawd/i, `${folder}: names its source`);
-    assert.ok(index.includes(`(${folder}/STYLE.md)`), `${folder}: not in the style index`);
+    assert.ok(index.includes(`(${folder}/STYLE.md)`) || index.includes(`href="${folder}/STYLE.md"`), `${folder}: not in the style index`);
   }
   for (const file of files) {
     const text = await fs.readFile(file, "utf8");
-    for (const [, target] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+    // Markdown links, and the href and src of HTML such as the style index's tables and previews.
+    for (const [, md, attr] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)|(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)) {
+      const target = md ?? attr;
       if (/^[a-z]+:/i.test(target)) continue;
       const resolved = path.resolve(path.dirname(file), target);
       assert.ok(resolved.startsWith(installed + path.sep), `${path.relative(installed, file)}: ${target} leaves the skill`);

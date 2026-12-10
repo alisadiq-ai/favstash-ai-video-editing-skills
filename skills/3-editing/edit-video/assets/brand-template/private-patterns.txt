@@ -1,0 +1,4 @@
+# Words the leak guard keeps out of public commits to the studio, one per line:
+# names, handles, client names, private numbers. Case doesn't matter.
+# Each brand's id, name and channel handles (from its studio.json) are guarded too.
+# A line written /like this/ is a regular expression.
