@@ -5,8 +5,32 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { commandStatus, findPython3, run, runCapture } from "../skills/3-editing/edit-video/lib/process.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+
+test("Windows resolves npm-style command shims and preserves quoted arguments", { skip: process.platform !== "win32" }, async (context) => {
+  const temporary = await fs.mkdtemp(path.join(os.tmpdir(), "favstash-shims-"));
+  context.after(() => fs.rm(temporary, { recursive: true, force: true }));
+  const tools = path.join(temporary, "Tools & shortcuts");
+  await fs.mkdir(tools);
+  const env = { ...process.env, FAVSTASH_TEST_NODE: process.execPath, STUDIO_TEST_NAME: "expanded" };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === "path") delete env[key];
+  }
+  env.Path = `${tools};${process.env.Path}`;
+  const shim = path.join(tools, "studio-fixture.cmd");
+  await fs.writeFile(shim, '@echo off\r\n"%FAVSTASH_TEST_NODE%" "%~dp0arguments.cjs" %*\r\n');
+  await fs.writeFile(path.join(tools, "arguments.cjs"), "console.log(JSON.stringify(process.argv.slice(2)));\n");
+  assert.equal(commandStatus("studio-fixture", ["--version"], { env }).version, '["--version"]');
+  const args = ["render copy", "notes & captions", "%STUDIO_TEST_NAME%", "trailing\\"];
+  assert.deepEqual(JSON.parse(await runCapture(shim, args, { env })), args);
+  await run("studio-fixture", ["install"], { env, stdio: "ignore" });
+
+  await fs.writeFile(path.join(tools, "python.cmd"), "@echo Python 3.13.1\r\n");
+  await fs.writeFile(path.join(tools, "python3.cmd"), "@exit /b 1\r\n");
+  assert.deepEqual(findPython3({ env }), { command: "python", args: [], version: "Python 3.13.1" });
+});
 
 test("the main skill works alone, creates edits without setup and preserves creator work", async (context) => {
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), "favstash-skill-test-"));

@@ -59,8 +59,22 @@ def find_hyperframes(start):
     if env: return [env]
     for base in (pathlib.Path(start).resolve(), pathlib.Path.cwd()):
         for p in [base, *base.parents]:
-            c = p / '.favstash-studio/runtime/node_modules/.bin/hyperframes'
-            if c.is_file(): return [str(c)]
+            modules = p / '.favstash-studio/runtime/node_modules'
+            if os.name == 'nt':
+                # Pass transcript and voice text directly to Node, avoiding a batch shell.
+                package = modules / 'hyperframes'
+                manifest = package / 'package.json'
+                if not manifest.is_file():
+                    continue
+                bins = json.loads(manifest.read_text(encoding='utf-8')).get('bin')
+                entry = bins.get('hyperframes') if isinstance(bins, dict) else bins
+                if isinstance(entry, str):
+                    cli = (package / entry).resolve()
+                    if cli.is_relative_to(package.resolve()) and cli.is_file():
+                        return ['node', str(cli)]
+            else:
+                cli = modules / '.bin/hyperframes'
+                if cli.is_file(): return [str(cli)]
     raise SystemExit("HyperFrames not found. Run edit-video's scripts/init-workspace.mjs --workspace <project> --install, "
                      "or set FAVSTASH_HYPERFRAMES to its executable.")
 

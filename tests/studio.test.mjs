@@ -96,7 +96,7 @@ test("storage dry run counts files once and protects keep paths and preview asse
   await fs.writeFile(path.join(root, "work", "take.txt"), "take");
   await fs.writeFile(path.join(root, "work", "preview.mp4"), "preview");
   await fs.writeFile(path.join(root, "work", "scratch.txt"), "scratchfile");
-  await fs.symlink(path.join(root, "work", "take.txt"), path.join(root, "work", "shortcut"));
+  await fs.symlink(path.join(root, "work"), path.join(root, "work", "shortcut"), process.platform === "win32" ? "junction" : "dir");
   const rows = await storagePlan([{ ...reel, directory: root, final: "work/preview.mp4",
     storage: { keep: ["work/take.txt"], clearable: ["work/", "work/scratch.txt"] }, favstash: { status: "posted" } }]);
   assert.equal(rows.reduce((sum, row) => sum + row.bytes, 0), 22);
