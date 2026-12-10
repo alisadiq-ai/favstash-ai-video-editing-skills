@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const skill = path.join(root, "skills", "3-editing", "capture-style");
-const python = spawnSync("python3", ["--version"]).status === 0;
+const pythonCommand = process.platform === "win32" ? "python" : "python3";
+const python = spawnSync(pythonCommand, ["--version"]).status === 0;
 const media = python && spawnSync("ffmpeg", ["-version"]).status === 0
-  && spawnSync("python3", ["-c", "import cv2, numpy"]).status === 0;
+  && spawnSync(pythonCommand, ["-c", "import cv2, numpy"]).status === 0;
 
 // The skill installs as one folder, so the script has to run from a copy of it alone.
 async function installAlone(context) {
@@ -21,7 +22,7 @@ async function installAlone(context) {
   return { temporary, script: path.join(installed, "scripts", "measure_style.py") };
 }
 
-const run = (script, args) => spawnSync("python3", ["-B", script, ...args], { encoding: "utf8" });
+const run = (script, args) => spawnSync(pythonCommand, ["-B", script, ...args], { encoding: "utf8" });
 
 function measured(file, { cuts, jump, lufs }) {
   return {

@@ -47,6 +47,7 @@ jobs:
     timeout-minutes: 15
     env:
       PYTHONUTF8: '1'
+      HYPERFRAMES_NO_TELEMETRY: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +65,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $venv = "$env:RUNNER_TEMP\capture-style\Scripts"
           & "$venv\python.exe" -m pip install -r skills/3-editing/capture-style/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$venv\python.exe" -c 'import cv2, numpy'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $venv | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - run: npm.cmd test
@@ -84,3 +87,28 @@ jobs:
           if (!$report.coreReady -or !$report.glassReady -or !$report.checks.pythonOpenCv.available -or !$report.checks.favstashCli.available) {
             throw 'The Windows workspace doctor could not verify the installed tools.'
           }
+      - name: Render and decode a one-second video
+        run: |
+          $studio = Join-Path $env:RUNNER_TEMP 'FavStash Test Workspace/.favstash-studio'
+          $composition = Join-Path $studio 'setup-check'
+          New-Item -ItemType Directory -Path $composition | Out-Null
+          Copy-Item (Join-Path $studio 'runtime/node_modules/gsap/dist/gsap.min.js') -Destination $composition
+          @'
+          <!doctype html>
+          <style>body{margin:0} #main{width:320px;height:180px;background:#1f3a5a;color:white}</style>
+          <main id="main" data-composition-id="main" data-start="0" data-duration="1" data-width="320" data-height="180"><span id="title">FavStash setup check</span></main>
+          <script src="gsap.min.js"></script>
+          <script>
+            const tl = gsap.timeline({ paused: true });
+            tl.from('#title', { opacity: 0, duration: 0.25 }, 0);
+            window.__timelines = window.__timelines || {};
+            window.__timelines.main = tl;
+          </script>
+          '@ | Set-Content -Path (Join-Path $composition 'index.html') -Encoding utf8
+          $hyperframes = Join-Path $studio 'runtime/node_modules/.bin/hyperframes.cmd'
+          $video = Join-Path $composition 'smoke.mp4'
+          & $hyperframes render "$composition" --strict --fps 24 --workers 1 --quality draft --output "$video"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $frames = ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$video"
+          if ($LASTEXITCODE -ne 0 -or $frames -ne '24') { throw 'Expected a 24-frame MP4.' }
+          ffmpeg -v error -xerror -i "$video" -f null -

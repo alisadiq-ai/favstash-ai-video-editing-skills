@@ -197,7 +197,7 @@ test("library finds finished files in final/ or out/, and loose in a dated run f
   const found = await library(root, { library: [{ path: root, label: "Old edits" }] });
   const reels = Object.fromEntries(found.reels.map(reel => [path.relative(month, reel.directory), reel]));
   assert.deepEqual(Object.keys(reels).sort(),
-    ["26-10-28-launch-post", "26-10-29-carousel", "26-11-04-demo-clip", "26-11-06-batch/a"],
+    ["26-10-28-launch-post", "26-10-29-carousel", "26-11-04-demo-clip", path.join("26-11-06-batch", "a")],
     "research notes and an undated folder of references are not reels");
   assert.equal(reels["26-10-28-launch-post"].final, "final/post.mp4");
   assert.equal(reels["26-10-29-carousel"].poster, "out/slide-1.png");
