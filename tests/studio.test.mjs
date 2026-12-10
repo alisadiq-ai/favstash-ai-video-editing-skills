@@ -96,7 +96,7 @@ test("storage dry run counts files once and protects keep paths and preview asse
   await fs.writeFile(path.join(root, "work", "take.txt"), "take");
   await fs.writeFile(path.join(root, "work", "preview.mp4"), "preview");
   await fs.writeFile(path.join(root, "work", "scratch.txt"), "scratchfile");
-  await fs.symlink(path.join(root, "work", "take.txt"), path.join(root, "work", "shortcut"));
+  await fs.symlink(path.join(root, "work"), path.join(root, "work", "shortcut"), process.platform === "win32" ? "junction" : "dir");
   const rows = await storagePlan([{ ...reel, directory: root, final: "work/preview.mp4",
     storage: { keep: ["work/take.txt"], clearable: ["work/", "work/scratch.txt"] }, favstash: { status: "posted" } }]);
   assert.equal(rows.reduce((sum, row) => sum + row.bytes, 0), 22);
@@ -197,7 +197,7 @@ test("library finds finished files in final/ or out/, and loose in a dated run f
   const found = await library(root, { library: [{ path: root, label: "Old edits" }] });
   const reels = Object.fromEntries(found.reels.map(reel => [path.relative(month, reel.directory), reel]));
   assert.deepEqual(Object.keys(reels).sort(),
-    ["26-10-28-launch-post", "26-10-29-carousel", "26-11-04-demo-clip", "26-11-06-batch/a"],
+    ["26-10-28-launch-post", "26-10-29-carousel", "26-11-04-demo-clip", path.join("26-11-06-batch", "a")],
     "research notes and an undated folder of references are not reels");
   assert.equal(reels["26-10-28-launch-post"].final, "final/post.mp4");
   assert.equal(reels["26-10-29-carousel"].poster, "out/slide-1.png");

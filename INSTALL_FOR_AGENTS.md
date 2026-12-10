@@ -54,6 +54,10 @@ and [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) installation routes.
 Check the resulting Node version; a distribution's default may be too old.
 Request system elevation only if the chosen installation actually requires it.
 
+On Windows, if PowerShell blocks the npm-installed `.ps1` launchers, use
+`npm.cmd`, `npx.cmd` and `favstash.cmd` in the commands below. Restart the
+terminal after installing a tool if its command still isn't on PATH.
+
 Run the pack's setup to install its pinned HyperFrames runtime and GSAP locally:
 
 ```bash
@@ -95,8 +99,9 @@ python3 -m venv "<workspace>/.favstash-studio/venv"
 "<workspace>/.favstash-studio/venv/bin/pip" install numpy kokoro-onnx soundfile
 ```
 
-On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
-`hyperframes tts` call downloads the Kokoro model.
+On Windows use `python` or `py -3` if `python3` is unavailable or opens the
+Microsoft Store. The venv's pip is `.favstash-studio\venv\Scripts\pip.exe`.
+The first `hyperframes tts` call downloads the Kokoro model.
 
 `blender-director` renders in [Blender](https://www.blender.org/download/) 4.2 or newer
 (free). Install it only when the creator wants that style; the skill runs it headless
@@ -107,9 +112,10 @@ On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
 **Studio route:** from the clone, run `npm run brand -- link`. It makes all
 seventeen skills, and later the brands' own, discoverable to Claude Code
 (`.claude/skills`) and Codex (`.agents/skills`) as links into the clone, so updates
-apply in place. Don't also install the plugin or copies for the same folder:
-duplicate skills confuse discovery. On Windows without symlink rights, use the
-project route's command with the clone as the workspace.
+apply in place. On Windows, the command uses directory junctions on NTFS. If
+the filesystem cannot create them, use the project route with the clone as the
+workspace. Don't also install the plugin or copies for the same folder:
+duplicate skills confuse discovery.
 
 **Project route:** run the [Agent Skills CLI](https://github.com/vercel-labs/skills) **from the creator
 workspace**, using the clone as its source. Choose the actual host identifier

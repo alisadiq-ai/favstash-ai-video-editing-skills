@@ -29,9 +29,10 @@ const firstSentence = (text) => (text.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? text).t
 const html = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>");
 const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+const readMarkdown = async (file) => (await fs.readFile(file, "utf8")).replaceAll("\r\n", "\n");
 
 async function parse(file) {
-  const text = await fs.readFile(file, "utf8");
+  const text = await readMarkdown(file);
   const title = text.match(/^# (.+)$/m)?.[1].trim() ?? path.basename(path.dirname(file));
   const quote = text.match(/^> (.+)$/m)?.[1] ?? "";
   const good = text.match(/^### Good for\s*\n+([\s\S]+?)(?:\n\n|\n#)/m)?.[1] ?? "";
@@ -82,10 +83,10 @@ async function main() {
   const { index, table, count } = await build();
   const indexFile = path.join(styles, "README.md");
   const readmeFile = path.join(root, "README.md");
-  const readme = await fs.readFile(readmeFile, "utf8");
+  const readme = await readMarkdown(readmeFile);
   if (!readme.includes(START) || !readme.includes(END)) throw new Error(`README.md needs ${START} and ${END}`);
   const nextReadme = readme.slice(0, readme.indexOf(START) + START.length) + "\n" + table + "\n" + readme.slice(readme.indexOf(END));
-  const currentIndex = await fs.readFile(indexFile, "utf8").catch(() => "");
+  const currentIndex = await readMarkdown(indexFile).catch(() => "");
   if (check) {
     const stale = [currentIndex !== index && "the style index", nextReadme !== readme && "the README's film looks"].filter(Boolean);
     if (stale.length) { console.error(`Out of date: ${stale.join(" and ")}. Run npm run film-index.`); process.exit(1); }

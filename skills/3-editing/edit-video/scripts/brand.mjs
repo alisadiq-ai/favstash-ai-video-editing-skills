@@ -145,7 +145,11 @@ async function link() {
       add(name.startsWith(`${brand.id}-`) ? name : `${brand.id}-${name}`, dir);
     }
   }
-  const ours = target => [path.join(workspace, "skills"), brands].some(root => !path.relative(root, target).startsWith(".."));
+  const ours = target => [path.join(workspace, "skills"), brands].some(root => {
+    const relative = path.relative(root, target);
+    return !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`);
+  });
+  const windows = process.platform === "win32";
   const report = { linked: 0, kept: [] };
   for (const home of [path.join(workspace, ".claude", "skills"), path.join(workspace, ".agents", "skills")]) {
     await fs.mkdir(home, { recursive: true });
@@ -161,10 +165,11 @@ async function link() {
       if (current?.isSymbolicLink() && path.resolve(home, await fs.readlink(file)) === target) continue;
       if (current) { report.kept.push(relative(file)); continue; }
       try {
-        await fs.symlink(path.relative(home, target), file, "dir");
+        // Windows directory junctions work without symlink privileges on NTFS.
+        await fs.symlink(windows ? target : path.relative(home, target), file, windows ? "junction" : "dir");
         report.linked += 1;
       } catch (error) {
-        throw new Error(`Could not link ${relative(file)} (${error.code}). On Windows, enable Developer Mode or install with npx skills add.`);
+        throw new Error(`Could not link ${relative(file)} (${error.code}). See the project install route in INSTALL_FOR_AGENTS.md.`);
       }
     }
   }

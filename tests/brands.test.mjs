@@ -26,19 +26,18 @@ test("brands resolve most specific first and stay out of the studio", async (con
   const resolved = await brandContext(workspace, "backup-show");
   assert.deepEqual(resolved.chain, ["backup-show", "main-show"]);
   assert.deepEqual(resolved.read.map(file => path.relative(workspace, file)),
-    ["brands/backup-show/brand.md", "brands/main-show/brand.md", "brands/_house/rules.md"]);
+    [path.join("brands", "backup-show", "brand.md"), path.join("brands", "main-show", "brand.md"), path.join("brands", "_house", "rules.md")]);
   assert.equal(resolved.defaultStyle, "punchy");
   assert.equal(resolved.favstash.account, "personal", "the login is inherited");
   assert.deepEqual(resolved.favstash.channels, ["instagram:@backupshow"], "channels are the brand's own");
 
   // A brand's own saved style wins over the shared one.
-  assert.equal(path.relative(workspace, await findStyle(workspace, "punchy", "backup-show")), "brands/_house/styles/punchy");
+  assert.equal(await findStyle(workspace, "punchy", "backup-show"), path.join(workspace, "brands", "_house", "styles", "punchy"));
   await fs.mkdir(path.join(workspace, "brands", "main-show", "styles", "punchy"), { recursive: true });
   await fs.writeFile(path.join(workspace, "brands", "main-show", "styles", "punchy", "STYLE.md"), "# own\n");
-  assert.equal(path.relative(workspace, await findStyle(workspace, "punchy", "backup-show")), "brands/main-show/styles/punchy");
+  assert.equal(await findStyle(workspace, "punchy", "backup-show"), path.join(workspace, "brands", "main-show", "styles", "punchy"));
 
-  // Brand skills become discoverable under a brand-prefixed name; links are relative.
-  // A house skill's own sub-skills are linked by their own names.
+  // Brand skills are prefixed. A house skill's sub-skills are linked by name.
   const router = path.join(workspace, "brands", "_house", "skills", "editing");
   await fs.mkdir(path.join(router, "skills", "talking-head"), { recursive: true });
   await fs.writeFile(path.join(router, "SKILL.md"), "---\nname: editing\ndescription: test\n---\n");
@@ -48,11 +47,12 @@ test("brands resolve most specific first and stay out of the studio", async (con
   await fs.writeFile(path.join(own, "SKILL.md"), "---\nname: yap\ndescription: test\n---\n");
   brand("link");
   for (const home of [".claude/skills", ".agents/skills"]) {
-    const link = path.join(workspace, home, "main-show-yap");
-    assert.equal(await fs.readlink(link), path.join("..", "..", "brands", "main-show", "skills", "yap"));
-    assert.equal(await fs.readlink(path.join(workspace, home, "talking-head")), path.join("..", "..", "brands", "_house", "skills", "editing", "skills", "talking-head"));
+    const folder = path.join(workspace, home);
+    assert.equal(path.resolve(folder, await fs.readlink(path.join(folder, "main-show-yap"))), own);
+    assert.equal(path.resolve(folder, await fs.readlink(path.join(folder, "talking-head"))), path.join(router, "skills", "talking-head"));
     await fs.access(path.join(workspace, home, "editing", "SKILL.md"));
   }
+  assert.match(brand("link"), /0 new links/);
   await fs.rm(own, { recursive: true });
   brand("link");
   await assert.rejects(fs.lstat(path.join(workspace, ".claude", "skills", "main-show-yap")), "stale links are removed");

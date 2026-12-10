@@ -8,12 +8,12 @@ import { parseArgs } from "../lib/args.mjs";
 import { brandsPath, listBrands } from "../lib/brands.mjs";
 import { pathExists } from "../lib/files.mjs";
 import { studioPath } from "../lib/paths.mjs";
-import { commandStatus } from "../lib/process.mjs";
+import { commandStatus, findPython3 } from "../lib/process.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const workspace = path.resolve(typeof args.workspace === "string" ? args.workspace : process.cwd());
 const runtime = path.join(studioPath(workspace), "runtime");
-const hyperframesBinary = path.join(runtime, "node_modules", ".bin", "hyperframes");
+const hyperframesBinary = path.join(runtime, "node_modules", ".bin", process.platform === "win32" ? "hyperframes.cmd" : "hyperframes");
 const hyperframesInstalled = await pathExists(hyperframesBinary);
 const hyperframesStatus = hyperframesInstalled ? commandStatus(hyperframesBinary, ["--version"], { timeout: 20_000 }) : null;
 const gsapFile = path.join(runtime, "node_modules", "gsap", "dist", "gsap.min.js");
@@ -23,14 +23,16 @@ const [favstashMajor = 0, favstashMinor = 0] = (favstashVersion ?? "").split("."
 
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 // Optional: the paper-grid and breakout-card builders and the duplicate check run on Python.
-const python = commandStatus("python3", ["--version"]);
-const pythonModule = (module) => python.available && commandStatus("python3", ["-c", `import ${module}`]).available;
+const python = findPython3();
+const pythonModule = (module) => Boolean(python && commandStatus(python.command, [...python.args, "-c", `import ${module}`]).available);
 // The free local voice: `hyperframes tts` runs Kokoro on HYPERFRAMES_PYTHON, which voice.py points at the workspace
 // venv (.favstash-studio/venv) when the current Python lacks the packages. Check that same interpreter.
 const venvPython = path.join(studioPath(workspace), "venv", process.platform === "win32" ? path.join("Scripts", "python.exe") : path.join("bin", "python"));
 const venvAvailable = await pathExists(venvPython);
-const voicePython = process.env.HYPERFRAMES_PYTHON || (venvAvailable ? venvPython : python.available ? "python3" : null);
-const voiceModules = (modules) => Boolean(voicePython) && commandStatus(voicePython, ["-c", `import ${modules}`]).available;
+const voiceOverride = process.env.HYPERFRAMES_PYTHON || (venvAvailable ? venvPython : null);
+const voicePython = voiceOverride || python?.command || null;
+const voiceArgs = voiceOverride ? [] : python?.args ?? [];
+const voiceModules = (modules) => Boolean(voicePython) && commandStatus(voicePython, [...voiceArgs, "-c", `import ${modules}`]).available;
 const checks = {
   node: {
     available: nodeMajor >= 22,
@@ -53,7 +55,7 @@ const checks = {
     expected: "3.14.2",
     location: gsapFile,
   },
-  python: { available: python.available, version: python.version, note: "Optional: paper-grid, breakout-card and the duplicate check" },
+  python: { available: Boolean(python), version: python?.version ?? null, note: "Optional: paper-grid, breakout-card and the duplicate check" },
   pythonNumpy: { available: pythonModule("numpy") },
   pythonOpenCv: { available: pythonModule("cv2"), note: "breakout-card plates (pip install opencv-python)" },
   pythonPdq: { available: pythonModule("pdqhash") && pythonModule("scipy"), note: "duplicate check (pip install pdqhash scipy)" },
@@ -121,7 +123,7 @@ const report = {
     !checks.python.available && "Optional: install Python 3 for the paper-grid and breakout-card styles and the duplicate check.",
     checks.python.available && !(checks.pythonNumpy.available && checks.pythonOpenCv.available) && "Optional: pip install numpy opencv-python for breakout-card plates.",
     checks.python.available && !checks.pythonPdq.available && "Optional: pip install pdqhash scipy numpy for the duplicate check.",
-    checks.python.available && !checks.freeVoice.available && `Optional, for the free local voice: python3 -m venv "${path.join(studioPath(workspace), "venv")}", then install numpy kokoro-onnx soundfile with that venv's pip. voice.py finds the venv on its own.`,
+    python && !checks.freeVoice.available && `Optional, for the free local voice: ${[python.command, ...python.args].join(" ")} -m venv "${path.join(studioPath(workspace), "venv")}", then install numpy kokoro-onnx soundfile with that venv's pip. voice.py finds the venv on its own.`,
     !checks.favstashCli.available && "Optional: for FavStash in Codex or Claude Code, install the CLI with npm install -g @sketric/favstash-mcp@latest (see publish-and-analyze).",
   ].filter(Boolean),
 };

@@ -1,6 +1,6 @@
 {
   "name": "favstash-ai-video-editing-skills",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "description": "Creator-loop skills for AI agents: find ideas, write scripts, clip long streams into vertical highlights, edit short videos in nine styles and 99 film looks (reels or YouTube explainers), with or without a camera, then publish and learn with FavStash.",
   "type": "module",
