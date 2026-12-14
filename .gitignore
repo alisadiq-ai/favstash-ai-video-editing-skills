@@ -30,3 +30,6 @@ skills/3-editing/edit-video/assets/sfx/*.wav
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+
+# The GitHub Pages build (node site/build.mjs)
+_site/

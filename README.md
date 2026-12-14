@@ -28,6 +28,8 @@
 </p>
 
 <p align="center">
+  <a href="https://alisadiq-ai.github.io/favstash-ai-video-editing-skills/">Website</a>
+  ·
   <a href="#studio">Studio</a>
   ·
   <a href="#pick-a-style">Pick a style</a>

@@ -1,0 +1,176 @@
+{
+  "title": "FavStash Video Editing Skills",
+  "headline": "Your coding agent *edits the reels.*",
+  "lead": "Seventeen skills for Claude Code and Codex. Your agent finds a proven idea, writes the script, edits your footage or animates it in code, then posts it and learns from the results. Every frame is made on your computer.",
+  "hero": ["animated-explainer", "blender-director", "3d-character"],
+  "stages": [
+    {
+      "id": "find",
+      "name": "Find",
+      "line": "Start from reels that are already working in your niche, not from a blank page.",
+      "shelves": [{ "skills": ["find-ideas"] }]
+    },
+    {
+      "id": "script",
+      "name": "Script",
+      "line": "Keep the hook that's proven, add two to test, and write the rest in your voice.",
+      "shelves": [{ "skills": ["write-script"] }]
+    },
+    {
+      "id": "edit",
+      "name": "Edit",
+      "line": "edit-video makes every cut: captions, voice, sound and a review of the real export. Add one style on top.",
+      "shelves": [
+        { "name": "The base", "skills": ["edit-video"] },
+        { "name": "On camera: you, or your footage", "skills": ["breakout-card", "paper-grid", "adaptive-glass", "motion-effects", "text-over-footage"] },
+        { "name": "No camera: fully animated", "skills": ["animated-explainer", "product-motion-ads", "film-styles"] },
+        { "name": "Characters: a presenter for any reel", "skills": ["cartoon-character", "3d-character", "blender-director"] },
+        { "name": "Long videos and your own styles", "skills": ["clip-stream", "capture-style"] }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "Post and learn",
+      "line": "Nothing goes out until you approve it. Then the results pick the next idea.",
+      "shelves": [{ "skills": ["publish-and-analyze"] }]
+    }
+  ],
+  "skills": {
+    "find-ideas": {
+      "title": "Find ideas",
+      "line": "Finds proven reels to adapt, at three times their creator's usual views, reads your saved inspiration and suggests what to make next.",
+      "ask": "Find five proven reels about {your niche} that I could adapt, and tell me why each one worked.",
+      "needs": ["Nothing to install", "FavStash, optional: your saved reels and Radar"],
+      "card": { "title": "Proven, not guessed", "rows": ["Reels beating their creator's median", "Why each one worked", "What to make next"] }
+    },
+    "write-script": {
+      "title": "Write script",
+      "line": "Copies the proven hook, adds alternatives to test, writes one shared body in your voice and hands over a filmable brief.",
+      "ask": "Write a 30-second script about {your topic} with a proven hook and two alternatives to test.",
+      "needs": ["Nothing to install"],
+      "card": { "title": "Hook A, B and C", "rows": ["A: the hook that's proven", "B: a new angle to test", "C: a question to test", "One body, in your voice"] }
+    },
+    "edit-video": {
+      "title": "Edit video",
+      "line": "The base for every edit: the cut, captions, voice, sound on the frame and a review of the actual export.",
+      "ask": "Edit these takes about {your topic} into a 30-second reel with captions and sound.",
+      "needs": ["Node.js 22 or newer", "FFmpeg", "HyperFrames, which setup installs"],
+      "card": { "title": "Cut, caption, voice, sound", "rows": ["Cut on the words", "Captions you can read", "One sound per event", "Watches the export"] }
+    },
+    "breakout-card": {
+      "title": "Breakout card",
+      "line": "Your head breaks out of a card that carries the line you're saying.",
+      "ask": "Edit my takes about {your topic} into a 40-second reel with breakout cards.",
+      "needs": ["Python with numpy and OpenCV", "macOS for the built-in person matte; elsewhere, a matte video from any tool"],
+      "tile": "breakout-card"
+    },
+    "paper-grid": {
+      "title": "Paper grid",
+      "line": "A white grid pane above you, with one animated UI for each line.",
+      "ask": "Edit my talking-head video about {your topic} into a paper-grid reel, one animated UI per line.",
+      "needs": ["Python", "Playwright, optional, for page captures"],
+      "tile": "paper-grid"
+    },
+    "adaptive-glass": {
+      "title": "Adaptive glass",
+      "line": "The proof for what you're saying, in glass panels above you.",
+      "ask": "Edit my take about {your topic} into a reel with the proof in glass panels.",
+      "needs": ["Node.js 22 or newer", "HyperFrames"],
+      "tile": "adaptive-glass"
+    },
+    "motion-effects": {
+      "title": "Motion effects",
+      "line": "Thirty-three named effects, from a kinetic hook to a phone frame, to add on top of any edit.",
+      "ask": "Add a kinetic hook and two motion effects to my reel about {your topic}.",
+      "needs": ["Node.js 22 or newer", "HyperFrames"],
+      "tile": "motion-effects"
+    },
+    "text-over-footage": {
+      "title": "Text over footage",
+      "line": "One readable line over B-roll that matches it, for jokes, observations and setup-and-payoff reels.",
+      "ask": "Make a text-over-footage reel about {your topic} from my B-roll.",
+      "needs": ["Node.js 22 or newer", "FFmpeg"],
+      "tile": "text-over-footage"
+    },
+    "animated-explainer": {
+      "title": "Animated explainer",
+      "line": "A reel keyed to the voice, one hero card per beat, with no camera at all.",
+      "ask": "Turn this script about {your topic} into an animated explainer reel with a free local voice.",
+      "needs": ["Python with numpy, for the voice"],
+      "tile": "animated-explainer"
+    },
+    "product-motion-ads": {
+      "title": "Product motion ads",
+      "line": "A motion ad built from your own product's code and screens, as a reel or a 16:9 launch film.",
+      "ask": "Make a 25-second motion ad for {your app} from its code, ending on a call to comment.",
+      "needs": ["Node.js 22 or newer", "HyperFrames", "Your product's code or screens"],
+      "tile": "product-motion-ads"
+    },
+    "film-styles": {
+      "title": "Film styles",
+      "line": "Ninety-nine film looks drawn in code, each as a 9:16 reel or a 16:9 YouTube explainer. Name one, bring a story.",
+      "ask": "Make a 30-second reel in the Whiteboard style about {your topic}.",
+      "needs": ["Node.js 22 or newer", "HyperFrames"],
+      "tile": "film-styles"
+    },
+    "cartoon-character": {
+      "title": "Cartoon character",
+      "line": "A lip-synced cartoon of you, made from a few photos, to present any reel.",
+      "ask": "Make a cartoon of me from these three photos, then a reel about {your topic} with it as the presenter.",
+      "needs": ["Python with numpy and OpenCV", "An image tool of yours, to draw a new character"],
+      "tile": "cartoon-character"
+    },
+    "3d-character": {
+      "title": "3D character",
+      "line": "A chibi 3D presenter, with camera cuts on the words.",
+      "ask": "Make a 15-second 3D reel where the chibi girl announces {your news}, with camera cuts on the words.",
+      "needs": ["Python with numpy"],
+      "tile": "3d-character"
+    },
+    "blender-director": {
+      "title": "Blender director",
+      "line": "A narrated 3D episode your agent directs and builds in Blender, from your script.",
+      "ask": "Turn this two-character script about {your topic} into a 3D episode in Blender.",
+      "needs": ["Blender 4.2 or newer (free)"],
+      "tile": "blender-director"
+    },
+    "clip-stream": {
+      "title": "Clip stream",
+      "line": "Finds the best moments in a long stream or VOD, or one that's live, and cuts the ones you keep into 9:16 clips.",
+      "ask": "Find the best moments in {last night's stream} and cut the ones I keep into 9:16 clips with my facecam on top.",
+      "needs": ["FFmpeg", "A free local transcriber", "streamlink, for live Twitch"],
+      "card": { "title": "Four hours in, clips out", "rows": ["Volume spikes", "\"Clip that\" and your keywords", "Chat bursts", "Hard cuts on screen"] }
+    },
+    "capture-style": {
+      "title": "Capture style",
+      "line": "Learns the editing style of one to five reference videos and saves it under a name your edits can follow.",
+      "ask": "Learn the editing style of these three reels, call it {a name}, and show me a 15-second test on my footage.",
+      "needs": ["Python with OpenCV", "FFmpeg"],
+      "card": { "title": "Save a style by name", "rows": ["Pace, jump cuts, punch-ins", "Where cuts land on the words", "Text, framing and grade", "Sound hits and the music bed"] }
+    },
+    "publish-and-analyze": {
+      "title": "Publish and analyze",
+      "line": "Exports at full quality, picks a real-frame cover, schedules after your approval and compares the results.",
+      "ask": "Get my reel about {your topic} ready to post: a cover from a real frame, a caption, and Thursday evening once I approve.",
+      "needs": ["A FavStash account, to schedule and read results"],
+      "card": { "title": "Post, then learn", "rows": ["Full-quality export", "A cover from a real frame", "Scheduled once you approve", "Results pick the next test"] }
+    }
+  },
+  "lookGroups": {
+    "01-edit-documentary": ["Edit & documentary", "Real footage cut with big captions, newsreels, montage and broadcast graphics."],
+    "02-painting": ["Painting & illustration", "Crayon, watercolour, oil, pen and wash, coloured pencil."],
+    "03-sketch-board": ["Sketch & board", "Whiteboard, chalk, marker, sketchnotes, stick figures, tablet sketches."],
+    "04-traditional-crafts": ["Traditional crafts", "Ink wash, shadow puppets, ukiyo-e, paper-cut, stained glass, gold leaf."],
+    "05-print": ["Print", "Risograph, halftone, woodcut, engraving, screen print, pop art, collage."],
+    "06-graphic-type": ["Graphic & type", "Swiss grids, spy titles, art deco, pictograms, Bauhaus, scale zooms, text flash cuts."],
+    "07-line-diagrams": ["Line diagrams", "Blueprints, isometric infographics, teardowns, cutaways, manuals, pen plotter."],
+    "08-cartoons": ["Cartoons", "1930s rubber hose, 80s cel anime, sitcom toons, comic history, manga panels."],
+    "09-games": ["Games", "16-bit RPG, 2.5D pixel art, microgames, game shows."],
+    "10-film-tape": ["Film & tape", "CRT terminal, silent film, found footage, scratch film, double exposure."],
+    "11-screens": ["Screens & interfaces", "Keynotes, live app screens, HUDs, desktop flythroughs, spreadsheets, 1-bit dither."],
+    "12-light-lines": ["Light & lines", "Circuit traces, fireflies, flow lines, an oscilloscope beam, neon tubes."],
+    "13-3d-miniature": ["3D & miniature", "Brick toys, pop-up books, tilt-shift towns, low-poly islands, glass, dioramas."],
+    "14-instruments": ["Instruments & evidence", "Satellite, LiDAR, microscope, archive, X-ray, radar, thermal camera."],
+    "15-data-maps": ["Data & maps", "Data stories, white models, physical data, transit maps, 3D maps, simulations."]
+  }
+}
