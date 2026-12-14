@@ -1,4 +1,4 @@
-# FavStash creator skills
+# FavStash Video Editing Skills
 
 Seventeen skills in four stages of the short-form loop. For a user-requested
 installation, follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md).

@@ -28,7 +28,7 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
    otherwise give the localhost link. If port 4800 is in use, `open` moves to
    the next free port (unless you pass `--port`); first check whether a running
    studio already serves this workspace. In Claude Code with the plugin
-   installed, `/favstash-creator-skills:studio` does this step. To tour with synthetic data first, run `npm run studio -- demo`
+   installed, `/favstash-video-editing-skills:studio` does this step. To tour with synthetic data first, run `npm run studio -- demo`
    and stop it before starting the live workspace on the same port.
 
    ```sh

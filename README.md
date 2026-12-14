@@ -4,7 +4,7 @@
   </a>
 </p>
 
-<h1 align="center">FavStash Editing Studio</h1>
+<h1 align="center">FavStash Video Editing Skills</h1>
 
 <p align="center">
   <strong>Turn Claude Code or Codex into a video studio.</strong><br />
@@ -21,7 +21,7 @@
 
 <p align="center">
   <br />
-  <a href="#install"><img src="assets/readme/button-install.svg" alt="Install in one prompt" height="56" /></a>
+  <a href="#install"><img src="assets/readme/button-install.svg" alt="Install" height="56" /></a>
   &nbsp;
   <a href="skills/3-styles-animated/film-styles/styles/README.md"><img src="assets/readme/button-film-looks.svg" alt="Browse all 99 film looks" height="56" /></a>
   <br /><br />
@@ -104,7 +104,8 @@ npm run studio -- demo
 
 ### Make it your studio
 
-Clone this repository once and work inside it: it becomes your studio. It keeps
+The [plugin](#install) is the quick start. To run several brands, clone this repository once
+and work inside it instead: it becomes your studio. It keeps
 getting new skills, styles and fixes (`npm run update`), and it syncs with
 [FavStash](https://www.favstash.app/?utm_source=github&utm_medium=referral&utm_campaign=creator-skills-global-q4&utm_content=readme-studio)
 for saved ideas, scheduling and results. Don't fork it or copy the skills out: a
@@ -145,9 +146,46 @@ No camera, no video model, no stock footage and no extra subscription: it runs o
 
 <a id="install"></a>
 
-## ⚡ Install in one prompt
+## ⚡ Install
 
-Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all seventeen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
+**Claude Code: two commands.** In your terminal:
+
+```bash
+claude plugin marketplace add alisadiq-ai/favstash-ai-video-editing-skills
+claude plugin install favstash-video-editing-skills@favstash
+```
+
+Restart Claude Code in a folder for your videos and type `/favstash-video-editing-skills:setup`.
+It installs the media tools your videos need, renders a test video and connects FavStash; you only
+sign in. Then ask for a video in one sentence:
+
+> Make a 30-second reel in the **Whiteboard** style about how a credit score works.
+
+<details>
+<summary>Update or uninstall</summary>
+
+Update, then restart Claude Code:
+
+```bash
+claude plugin marketplace update favstash && claude plugin update favstash-video-editing-skills@favstash
+```
+
+To update by itself: in Claude Code, type `/plugin`, open **Marketplaces**, pick **favstash** and turn on
+auto-update (marketplaces other than Anthropic's don't update on their own until you do).
+
+Uninstall:
+
+```bash
+claude plugin uninstall favstash-video-editing-skills@favstash
+```
+
+Your videos, brands and `.favstash-studio/` folders stay where they are.
+
+</details>
+
+**Codex, Cursor or another agent: one prompt.** Paste this into your coding agent. It clones the
+studio, installs all seventeen skills and the media tools they need, renders a test video and
+connects FavStash. You only sign in.
 
 ```text
 Set up FavStash Studio for my short-form workflow.
@@ -161,7 +199,7 @@ Check whether FavStash is connected; if not, connect it with the FavStash CLI
 me how to start my first reel.
 ```
 
-<sub>Already on FavStash? **AI Edit** in the app has this setup prompt too, then shows each of your computers: ready to edit, or what's missing.<br />Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills` or the Claude plugin.</sub>
+<sub>Already on FavStash? **AI Edit** in the app has this setup prompt too, then shows each of your computers: ready to edit, or what's missing.<br />Prefer to do it yourself? See [other ways to install](#other-ways-to-install): `npx skills`, and more about the plugin.</sub>
 
 <a id="pick-a-style"></a>
 
@@ -397,20 +435,19 @@ with OAuth ([connection guide](https://www.favstash.app/docs/ai-connect)).
 </details>
 
 <details>
-<summary>Install as a Claude plugin</summary>
+<summary>About the Claude plugin</summary>
 
-This repository is also a Claude plugin, `favstash-creator-skills`, with all seventeen
-skills and the FavStash connector. Load it in Claude Code for one session:
+The [two-command install](#install) adds this repository as the `favstash` marketplace and
+installs its one plugin, `favstash-video-editing-skills`: all seventeen skills, the FavStash
+connector and two commands, `/favstash-video-editing-skills:setup` and
+`/favstash-video-editing-skills:studio`. Skills are namespaced under the plugin, for example
+`/favstash-video-editing-skills:edit-video`, and Claude also picks them up when your request fits.
+The editing skills render on your computer, so use the plugin in Claude Code or in Cowork on your
+own machine.
 
-```bash
-claude --plugin-dir ./favstash-ai-video-editing-skills
-```
-
-Skills are namespaced under the plugin, for example
-`/favstash-creator-skills:edit-video`, and Claude also picks them up when your
-request fits. Connect FavStash from the plugin's connectors with OAuth. The editing
-skills need the local media tools in the [agent setup guide](INSTALL_FOR_AGENTS.md),
-so use the plugin in Claude Code or in Cowork on your own computer.
+Working in a studio clone? Don't also install the plugin there: two copies of the same skills
+confuse discovery. To try a local checkout for one session, run
+`claude --plugin-dir ./favstash-ai-video-editing-skills`.
 
 </details>
 
@@ -456,7 +493,7 @@ No. Describe the video in a sentence or hand over your clips. The agent plans it
 <details>
 <summary><b>How do I install it in Claude Code or Codex?</b></summary>
 
-Paste the [one-prompt install](#install) into Claude Code or Codex. It installs the seventeen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills` or load the repo as a Claude Code plugin: see [other ways to install](#other-ways-to-install).
+In Claude Code, run the [two install commands](#install), restart and type `/favstash-video-editing-skills:setup`. In Codex or another agent, paste the one-prompt install from the same section. Either way your agent installs the seventeen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills`: see [other ways to install](#other-ways-to-install).
 
 </details>
 

@@ -1,0 +1,17 @@
+{
+  "name": "favstash",
+  "owner": {
+    "name": "FavStash",
+    "url": "https://www.favstash.app"
+  },
+  "metadata": {
+    "description": "FavStash skills for coding agents: make, edit and post short videos."
+  },
+  "plugins": [
+    {
+      "name": "favstash-video-editing-skills",
+      "source": "./",
+      "description": "Your agent finds the idea, writes the script, edits the reel and posts it: seventeen video skills for Reels, TikToks, Shorts and YouTube explainers, made in code on your computer."
+    }
+  ]
+}

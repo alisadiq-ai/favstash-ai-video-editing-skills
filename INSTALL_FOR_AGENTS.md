@@ -1,4 +1,4 @@
-# Install FavStash creator skills
+# Install FavStash Video Editing Skills
 
 Use this guide when the user asks to set up this pack. Install the seventeen skills,
 prepare the local editing tools and connect FavStash. Reuse what already works;
@@ -11,8 +11,20 @@ Repository: [alisadiq-ai/favstash-ai-video-editing-skills](https://github.com/al
 
 Detect the current agent, operating system and available package manager. If you
 only have hosted chat access, hand these instructions to a local coding agent; do
-not report local installation as complete. There are two routes; recommend the
-first and explain it that way:
+not report local installation as complete.
+
+**The Claude Code plugin route.** If the user installed `favstash-video-editing-skills`
+from the `favstash` marketplace (`claude plugin marketplace add
+alisadiq-ai/favstash-ai-video-editing-skills`, then `claude plugin install
+favstash-video-editing-skills@favstash`), the plugin's folder is `<pack>`
+(`${CLAUDE_PLUGIN_ROOT}`, or the newest
+`~/.claude/plugins/cache/favstash/favstash-video-editing-skills/*/`) and the folder
+the user works in is `<workspace>`. Skip the clone below and step 3: the plugin
+already provides all seventeen skills and the FavStash connector, and it updates
+through the marketplace. Step 6 needs the studio clone. In Claude Code without the
+plugin, recommend the plugin first: it is two commands.
+
+Otherwise there are two routes; recommend the first and explain it that way:
 
 - **The studio (recommended).** Clone once into a lasting folder the user picks
   (for example `~/favstash-studio`) and work inside it: the clone is both `<pack>`
@@ -232,7 +244,7 @@ library of every reel and hands finished reels to FavStash. It runs on
 `localhost`, makes no network requests and needs nothing beyond Node.
 
 When the agent is Claude Code or Codex, offer to open it. In Claude Code with the
-plugin installed, that is `/favstash-creator-skills:studio`. Otherwise start it in
+plugin installed, that is `/favstash-video-editing-skills:studio`. Otherwise start it in
 the background and open the printed URL in the in-app browser (or give the user
 the URL):
 
