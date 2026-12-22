@@ -82,6 +82,11 @@ for example `VOICES = {'host': 'am_michael', 'guest': 'bf_emma'}`
 python3 <edit-video>/scripts/voice.py work/<reel> --engine hyperframes --tempo 1.05
 ```
 
+Word times need `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+(macOS: `brew install whisper.cpp`), or `HYPERFRAMES_WHISPER_PATH` pointing at it. The
+doctor reports it as `wordTimingReady`. HyperFrames tries to install it on first use; if
+`voice.py` stops with `whisper_unavailable`, that failed, so install it and rerun.
+
 If the packages are missing, `voice.py` stops with the HyperFrames error and points
 back here.
 

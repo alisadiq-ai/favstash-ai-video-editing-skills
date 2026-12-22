@@ -65,7 +65,10 @@ It preserves existing preferences and existing HyperFrames or GSAP versions. Kee
 this runtime separate from the creator application's dependencies. Use the
 official renderer package; no global renderer install or extra style pack is
 necessary. The runtime also provides local transcription (`hyperframes
-transcribe`), which downloads a Whisper model on first use.
+transcribe`), which downloads a Whisper model on first use. It needs
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s `whisper-cli`
+(macOS: `brew install whisper.cpp`). Every voiced reel takes its word times from it,
+so install it now, not during the first reel.
 HyperFrames also publishes its own agent skills for composition mechanics, which
 `product-motion-ads` reads when present. With the user's OK, install them with
 `.favstash-studio/runtime/node_modules/.bin/hyperframes skills`; they install for
@@ -137,8 +140,10 @@ HyperFrames and GSAP must each be available for the complete setup (`renderReady
 `glassReady` and `productMotionAdsReady`). A missing downloader can leave local editing usable but
 reference-URL analysis pending. `paperGridReady`, `breakoutCardReady` and
 `duplicateCheckReady` report the optional Python pieces. `freeVoiceReady` reports
-the free local voice; when the creator wants it and it is false, set up the
-workspace venv from step 2.
+the free local voice, including word timing; when the creator wants it and it is
+false, check `checks.freeVoice` (the workspace venv from step 2) and
+`checks.wordTiming` (`whisper-cli`). `wordTimingReady` also covers reels voiced with
+the creator's own recording.
 
 A CLI version check alone does not verify rendering. Use the installed
 `.favstash-studio/runtime/node_modules/.bin/hyperframes` executable (on Windows,

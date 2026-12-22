@@ -119,7 +119,7 @@ node <edit-video>/scripts/sfx-sync.mjs mix work/<reel>/cues.json --voice work/<r
    at the first frame, half a second in, three seconds in, each cut and the last
    second. Or serve the folder locally and fire `hf-seek` events from the console.
 2. **Lint.** `hyperframes lint work/<reel>`.
-3. **Render.** `hyperframes render work/<reel> --fps 30 --quality delivery --workers 2 --output previews/<reel>-v01.mp4`
+3. **Render.** `hyperframes render work/<reel> --fps 30 --quality high --workers 2 --output previews/<reel>-v01.mp4`
    (`--fps 24` for a 24 fps YouTube video). Allow about 10 s of rendering per second of
    video; render a long YouTube video chapter by chapter and join the chapters with ffmpeg.
 4. **Review the encoded file** with `edit-video`'s review: the first second, the
