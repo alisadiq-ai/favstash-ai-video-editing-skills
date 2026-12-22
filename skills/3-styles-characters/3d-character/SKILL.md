@@ -63,7 +63,7 @@ folder `work/<reel>/` with its `spec.py` and `voice/`. Start from
 5. **Look before rendering.** `hyperframes snapshot work/<reel> --describe false --at …`
    at the hook, each cut, the card and the last second. Or open `index.html` from a
    local web server and fire `hf-seek` events in the browser console.
-6. **Render:** `hyperframes render work/<reel> --fps 30 --quality delivery --workers 2 --output previews/<reel>-v01.mp4`.
+6. **Render:** `hyperframes render work/<reel> --fps 30 --quality high --workers 2 --output previews/<reel>-v01.mp4`.
    It draws at twice the size and scales down, so allow about 10 s per second of
    video. WebGL renders on the GPU.
 7. **Sound and review** with `edit-video`: `sfx-sync.mjs mix work/<reel>/cues.json --voice work/<reel>/voice/vo.wav …`,

@@ -64,7 +64,7 @@ HyperFrames project. Start by copying [the worked example](example/spec.py).
    at frame 0, each scene's first spoken word, every click and the last second.
    Look at every frame: text readable and inside the safe area, nothing overlapping,
    the character never on text. Fix and repeat.
-6. **Render** with `hyperframes render work/<reel> --fps 30 --quality delivery --output previews/<reel>-v01.mp4`.
+6. **Render** with `hyperframes render work/<reel> --fps 30 --quality high --output previews/<reel>-v01.mp4`.
 7. **Sound.** Mix the voice and the cues with `edit-video`'s
    `scripts/sfx-sync.mjs mix work/<reel>/cues.json --voice work/<reel>/voice/vo.wav --out work/mix-v01.wav --video previews/<reel>-v01.mp4 --mux exports/<reel>-v01.mp4`,
    then check it with `sfx-sync.mjs check … --strips reports/sync-v01` and look at the

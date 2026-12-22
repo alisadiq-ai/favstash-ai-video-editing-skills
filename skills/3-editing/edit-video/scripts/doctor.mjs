@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
@@ -31,6 +32,14 @@ const venvPython = path.join(studioPath(workspace), "venv", process.platform ===
 const venvAvailable = await pathExists(venvPython);
 const voicePython = process.env.HYPERFRAMES_PYTHON || (venvAvailable ? venvPython : python.available ? "python3" : null);
 const voiceModules = (modules) => Boolean(voicePython) && commandStatus(voicePython, ["-c", `import ${modules}`]).available;
+// voice.py times every word with `hyperframes transcribe`, which needs Parakeet or whisper.cpp's whisper-cli. HyperFrames
+// tries to install whisper-cli on first use; when that fails, the reel stops halfway. Look where HyperFrames looks.
+const whisperBuild = path.join(os.homedir(), ".cache", "hyperframes", "whisper", "whisper.cpp", "build");
+const transcriber = [
+  process.env.HYPERFRAMES_PARAKEET, path.join(os.homedir(), ".venvs", "parakeet", "bin", "parakeet-mlx"), "parakeet-mlx",
+  process.env.HYPERFRAMES_WHISPER_PATH, "whisper-cli", "/opt/homebrew/bin/whisper-cli", "/usr/local/bin/whisper-cli",
+  path.join(whisperBuild, "bin", "whisper-cli"), path.join(whisperBuild, "whisper-cli"),
+].filter(Boolean).find((command) => commandStatus(command, ["--help"]).available) ?? null;
 const checks = {
   node: {
     available: nodeMajor >= 22,
@@ -64,6 +73,11 @@ const checks = {
     python: voicePython,
     venv: venvAvailable ? venvPython : null,
     note: "Free local voice (Kokoro through hyperframes tts) for voice.py: numpy, kokoro-onnx, soundfile",
+  },
+  wordTiming: {
+    available: Boolean(transcriber),
+    location: transcriber,
+    note: "Word times for voice.py (hyperframes transcribe): whisper-cli from whisper.cpp, or parakeet-mlx",
   },
   // Optional: the preferred FavStash route for local coding agents.
   favstashCli: {
@@ -106,7 +120,8 @@ const report = {
   paperGridReady: checks.hyperframes.available && checks.gsap.available && checks.python.available,
   breakoutCardReady: checks.hyperframes.available && checks.gsap.available && checks.pythonNumpy.available && checks.pythonOpenCv.available,
   duplicateCheckReady: checks.ffmpeg.available && checks.pythonNumpy.available && checks.pythonPdq.available,
-  freeVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.freeVoice.available,
+  freeVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.freeVoice.available && checks.wordTiming.available,
+  wordTimingReady: checks.ffmpeg.available && checks.hyperframes.available && checks.wordTiming.available,
   checks,
   studioCheckout,
   guidance: [
@@ -122,6 +137,7 @@ const report = {
     checks.python.available && !(checks.pythonNumpy.available && checks.pythonOpenCv.available) && "Optional: pip install numpy opencv-python for breakout-card plates.",
     checks.python.available && !checks.pythonPdq.available && "Optional: pip install pdqhash scipy numpy for the duplicate check.",
     checks.python.available && !checks.freeVoice.available && `Optional, for the free local voice: python3 -m venv "${path.join(studioPath(workspace), "venv")}", then install numpy kokoro-onnx soundfile with that venv's pip. voice.py finds the venv on its own.`,
+    !checks.wordTiming.available && "Optional, for voiced reels (the free voice or your own recording): install whisper.cpp so whisper-cli is on PATH (macOS: brew install whisper.cpp; elsewhere: https://github.com/ggml-org/whisper.cpp#building), or set HYPERFRAMES_WHISPER_PATH to it.",
     !checks.favstashCli.available && "Optional: for FavStash in Codex or Claude Code, install the CLI with npm install -g @sketric/favstash-mcp@latest (see publish-and-analyze).",
   ].filter(Boolean),
 };
@@ -143,6 +159,7 @@ if (args.json) {
   console.log(`${icon(report.breakoutCardReady)} breakout-card plates (numpy, opencv-python)${checks.swiftc.available ? " with the built-in macOS matte" : ""}`);
   console.log(`${icon(report.duplicateCheckReady)} duplicate check (pdqhash, scipy)`);
   console.log(`${icon(report.freeVoiceReady)} free local voice (Kokoro: numpy, kokoro-onnx, soundfile)${checks.freeVoice.python ? ` on ${checks.freeVoice.python}` : ""}`);
+  console.log(`${icon(report.wordTimingReady)} word timing for voiced reels (whisper-cli or parakeet-mlx)${transcriber ? `: ${transcriber}` : ""}`);
   if (studioCheckout) {
     console.log(`${icon(!studioCheckout.editedTrackedFiles.length)} Studio checkout${studioCheckout.editedTrackedFiles.length ? ` with ${studioCheckout.editedTrackedFiles.length} locally changed file(s)` : ", unmodified"}; ${studioCheckout.brands} brand(s); leak guard ${studioCheckout.leakGuard ? "on" : "off"}`);
   }
