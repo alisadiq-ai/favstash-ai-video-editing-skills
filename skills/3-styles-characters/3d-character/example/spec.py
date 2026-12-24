@@ -14,7 +14,7 @@ LINES = [
 ]
 CHARACTER = {'look': 'boy'}          # or 'girl'; colours: skin, hair, top, bottom, shoes
 BACKGROUND, ACCENT = '#FFE9D6', '#3D6FE0'
-VOICES = {'host': 'am_michael'}      # a Kokoro voice for --engine hyperframes ('af_heart' for the girl)
+VOICES = {'host': 'am_michael'}      # a Kokoro voice for --engine hyperframes ('af_heart' for the girl); for --engine qwen, e.g. 'Aiden'
 
 
 def build(T):

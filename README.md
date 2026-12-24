@@ -137,7 +137,7 @@ No camera, no video model, no stock footage and no extra subscription: it runs o
 - 🎬 **99 film looks**: whiteboard, stick figures, cel anime, manga, newsreel, 3D maps, tilt-shift, risograph and more. Each is a full style guide: layout, type, motion, camera, sound and the first frame.
 - 📺 **Reels and YouTube**: every look comes as a 9:16 reel and a 16:9 explainer in chapters.
 - 🧸 **Characters**: a chibi 3D kid, a Blender sitcom your agent directs from a script, or a lip-synced cartoon of you made from a few photos.
-- 🎙️ **Free voices**: your own recording, a free local voice, or ElevenLabs, with every word timed.
+- 🎙️ **Free voices**: your own recording, two free local voices (Kokoro and Qwen3-TTS), or ElevenLabs, with every word timed. Your agent asks once and remembers.
 - ✂️ **Clip your streams**: hand it a four-hour VOD or a live link; it finds the best moments and cuts them into 9:16 clips.
 - 🎯 **Your own styles**: show it a few reels or a channel you like; it saves their editing style under a name and edits your footage that way.
 - 🛰️ **Watch it happen**: [FavStash Studio](#studio) shows every reel your agents are making, live on your computer.
@@ -321,7 +321,8 @@ Every word's timing comes back with the voice, so each card, click and sound lan
 | --- | --- | --- |
 | Your own recording | Free | The default: a take per line, in your voice |
 | [Chatterbox](https://github.com/resemble-ai/chatterbox) | Free, on your machine | Clones your voice from a ~10 s sample. MIT; Resemble AI stopped updating it in August 2026, but it still runs |
-| Kokoro, through `hyperframes tts` | Free, on your machine | Twelve preset voices with nothing extra to sign up for. Apache-2.0 |
+| Kokoro, through `hyperframes tts` | Free, on your machine | Quick to set up: twelve preset voices with nothing extra to sign up for. Apache-2.0 |
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Free, on your machine | A more acted read: nine preset voices you direct in plain words, with every take checked against your script. Bigger download (4 to 11 GB). Apache-2.0 |
 | [ElevenLabs](https://elevenlabs.io) | Paid per character | The most natural read, voice clones and exact word timings; your agent sets it up with your own account |
 
 <sub>Clone only your own voice, or one you have permission to use. Setup and examples: [voice options](skills/3-editing/edit-video/references/voice.md).</sub>

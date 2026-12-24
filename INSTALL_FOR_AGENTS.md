@@ -84,11 +84,13 @@ it takes a matte video from another tool. `animated-explainer` and
 Python environment so it uses OpenCV 4.x. Skip these when the creator only
 needs the other styles.
 
-**The free local voice** (Kokoro through `hyperframes tts`, used by
-`animated-explainer`, `3d-character` and any reel without the creator's own
-recording) needs `numpy kokoro-onnx soundfile`. Install them into the workspace
-venv, which `voice.py` and the doctor find on their own (no environment variable
-needed):
+**The free local voices** are for `animated-explainer`, `film-styles`,
+`3d-character` and any reel without the creator's own recording. Don't ask about
+voices during setup: the agent asks once, with the brief of the first reel that
+needs one, and saves the choice. Install a voice now only when the creator already
+wants it. Kokoro, through `hyperframes tts`, needs `numpy kokoro-onnx soundfile`.
+Install them into the workspace venv, which `voice.py` and the doctor find on their
+own (no environment variable needed):
 
 ```bash
 python3 -m venv "<workspace>/.favstash-studio/venv"
@@ -97,6 +99,18 @@ python3 -m venv "<workspace>/.favstash-studio/venv"
 
 On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
 `hyperframes tts` call downloads the Kokoro model.
+
+Qwen3-TTS takes directions for a more acted read. It is large (4 to 11 GB with its
+model, depending on the computer), so install it only when the creator picks it. It goes
+into the same venv (Python 3.11 or newer; create it as above if it isn't there):
+
+```bash
+"<workspace>/.favstash-studio/venv/bin/python" -m pip install --upgrade pip
+"<workspace>/.favstash-studio/venv/bin/python" -m pip install -r "<pack>/skills/3-editing/edit-video/qwen-requirements.txt"
+```
+
+The extra step for NVIDIA cards on Windows, and how to choose, direct and hear the
+voices, are in `edit-video`'s [voice options](skills/3-editing/edit-video/references/voice.md).
 
 `blender-director` renders in [Blender](https://www.blender.org/download/) 4.2 or newer
 (free). Install it only when the creator wants that style; the skill runs it headless
@@ -139,6 +153,9 @@ reference-URL analysis pending. `paperGridReady`, `breakoutCardReady` and
 `duplicateCheckReady` report the optional Python pieces. `freeVoiceReady` reports
 the free local voice; when the creator wants it and it is false, set up the
 workspace venv from step 2.
+
+`qwenVoiceReady` reports Qwen3-TTS the same way. Neither voice is required, so false is
+not a problem to fix.
 
 A CLI version check alone does not verify rendering. Use the installed
 `.favstash-studio/runtime/node_modules/.bin/hyperframes` executable (on Windows,
@@ -255,6 +272,8 @@ Report briefly:
 - dependency versions and the smoke-render result;
 - whether FavStash is verified, pending sign-in/reload, unavailable or skipped,
   and through which route (CLI bridge or remote MCP);
+- which free voices are installed, if any, and that the creator picks a voice when
+  their first reel without a camera starts;
 - whether social accounts are connected, or the exact remaining connection step.
 - the FavStash Studio URL, if the user opened it.
 

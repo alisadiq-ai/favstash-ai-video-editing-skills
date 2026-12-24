@@ -30,3 +30,4 @@ skills/3-editing/edit-video/assets/sfx/*.wav
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+__pycache__/

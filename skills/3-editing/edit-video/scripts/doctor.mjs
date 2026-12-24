@@ -59,6 +59,12 @@ const checks = {
   pythonPdq: { available: pythonModule("pdqhash") && pythonModule("scipy"), note: "duplicate check (pip install pdqhash scipy)" },
   pythonPlaywright: { available: pythonModule("playwright"), note: "paper-grid page captures and snapshots (pip install playwright)" },
   swiftc: { available: process.platform === "darwin" && commandStatus("swiftc", ["--version"]).available, note: "breakout-card built-in matte on macOS; elsewhere pass --matte" },
+  qwenVoice: {
+    // Look for the packages without importing them: PyTorch alone can take longer than the check allows.
+    available: voiceModules(`sys, importlib.util as u; sys.exit(not all(map(u.find_spec, ("numpy", "soundfile", "${process.platform === "darwin" && process.arch === "arm64" ? "mlx_audio" : "qwen_tts"}"))))`),
+    python: voicePython,
+    note: "Optional directed local voice (Qwen3-TTS) for voice.py: the packages in edit-video's qwen-requirements.txt",
+  },
   freeVoice: {
     available: voiceModules("numpy, kokoro_onnx, soundfile"),
     python: voicePython,
@@ -105,6 +111,7 @@ const report = {
   productMotionAdsReady: checks.node.available && checks.ffmpeg.available && checks.hyperframes.available && checks.gsap.available,
   paperGridReady: checks.hyperframes.available && checks.gsap.available && checks.python.available,
   breakoutCardReady: checks.hyperframes.available && checks.gsap.available && checks.pythonNumpy.available && checks.pythonOpenCv.available,
+  qwenVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.qwenVoice.available,
   duplicateCheckReady: checks.ffmpeg.available && checks.pythonNumpy.available && checks.pythonPdq.available,
   freeVoiceReady: checks.ffmpeg.available && checks.hyperframes.available && checks.freeVoice.available,
   checks,
@@ -120,6 +127,7 @@ const report = {
     (!checks.hyperframes.available || !checks.gsap.available) && "If this edit needs HyperFrames, the glass scaffold or a product ad, run: node <skill>/scripts/init-workspace.mjs --workspace <path> --install",
     !checks.python.available && "Optional: install Python 3 for the paper-grid and breakout-card styles and the duplicate check.",
     checks.python.available && !(checks.pythonNumpy.available && checks.pythonOpenCv.available) && "Optional: pip install numpy opencv-python for breakout-card plates.",
+    checks.freeVoice.available && !checks.qwenVoice.available && "Optional, for a free voice that takes directions: Qwen3-TTS, installed only when the creator picks it (edit-video's references/voice.md).",
     checks.python.available && !checks.pythonPdq.available && "Optional: pip install pdqhash scipy numpy for the duplicate check.",
     checks.python.available && !checks.freeVoice.available && `Optional, for the free local voice: python3 -m venv "${path.join(studioPath(workspace), "venv")}", then install numpy kokoro-onnx soundfile with that venv's pip. voice.py finds the venv on its own.`,
     !checks.favstashCli.available && "Optional: for FavStash in Codex or Claude Code, install the CLI with npm install -g @sketric/favstash-mcp@latest (see publish-and-analyze).",
@@ -141,6 +149,7 @@ if (args.json) {
   console.log(`${icon(checks.gsap.available)} GSAP ${checks.gsap.expected} for coded compositions`);
   console.log(`${icon(checks.python.available)} Python 3 — optional, for paper-grid, breakout-card and the duplicate check`);
   console.log(`${icon(report.breakoutCardReady)} breakout-card plates (numpy, opencv-python)${checks.swiftc.available ? " with the built-in macOS matte" : ""}`);
+  console.log(`${icon(report.qwenVoiceReady)} directed local voice (Qwen3-TTS: qwen-requirements.txt)`);
   console.log(`${icon(report.duplicateCheckReady)} duplicate check (pdqhash, scipy)`);
   console.log(`${icon(report.freeVoiceReady)} free local voice (Kokoro: numpy, kokoro-onnx, soundfile)${checks.freeVoice.python ? ` on ${checks.freeVoice.python}` : ""}`);
   if (studioCheckout) {

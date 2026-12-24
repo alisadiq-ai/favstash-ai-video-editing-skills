@@ -1,0 +1,5 @@
+# The optional Qwen3-TTS voice (references/voice.md). pip picks the runtime that fits the computer.
+numpy
+soundfile
+mlx-audio==0.6.9; sys_platform == "darwin" and platform_machine == "arm64"
+qwen-tts==0.1.1; sys_platform != "darwin" or platform_machine != "arm64"

@@ -18,7 +18,7 @@ BIG = [0]                 # line 0's first phrase is the hook, shown big
 DARKTXT = [2]             # line 2 sits on the cream field
 CHARACTER = 'ali'         # a sample from the cartoon-character skill: 'ali', 'stashy', a rig folder, or None
 HOST, GUEST = 'ali', 'Agent'
-VOICES = {'host': 'am_michael', 'guest': 'bf_emma'}   # Kokoro voices for --engine hyperframes
+VOICES = {'host': 'am_michael', 'guest': 'bf_emma'}   # Kokoro voices for --engine hyperframes; for --engine qwen, e.g. 'Aiden' and 'Serena'
 
 CSS = r"""
 .cal { left: 108px; top: 690px; width: 864px; padding: 40px 44px 30px; }

@@ -9,7 +9,35 @@ comes first. This skill's `scripts/voice.py` takes one take per line from any of
 | **Your own recording** | Free | Yes | `hyperframes transcribe` | `files` |
 | **[Chatterbox](https://github.com/resemble-ai/chatterbox)** (Resemble AI) | Free, on your machine | Yes: clones a ~10 s sample | `hyperframes transcribe` | `files` |
 | **Kokoro** through `hyperframes tts` | Free, on your machine | No: preset voices | `hyperframes transcribe` | `hyperframes` |
+| **[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)** | Free, on your machine | No: nine preset voices, directed in plain words | `hyperframes transcribe` | `qwen` |
 | **[ElevenLabs](https://elevenlabs.io)** | Paid per character | Yes, with a voice clone | Exact, from its timestamps | `files` |
+
+## Choose the voice once
+
+Setup doesn't ask about voices. The first reel that needs one does:
+
+1. **Use what's already decided.** The request, the brand's `brand.md` or
+   `.favstash-studio/preferences.md` may name the voice. Then don't ask.
+2. **Otherwise ask, in the same message as the rest of the brief.** Offer every
+   voice this computer can run, installed or not, and say what each needs (the doctor's
+   `freeVoiceReady` and `qwenVoiceReady` show what is already installed). Install one
+   only after they pick it:
+   - their own recording: the best fit for their channel;
+   - Kokoro: free and quick, a 340 MB model;
+   - Qwen3-TTS: free, takes directions for a more acted read, slower and a much
+     bigger download (4 to 11 GB, depending on the computer);
+   - ElevenLabs: paid, with their own account.
+
+   Chatterbox is the free way to clone their own voice. "A free local voice" means
+   Kokoro or Qwen3-TTS: still ask which.
+3. **No preference, or nobody to ask:** use a free voice that is already installed,
+   else Kokoro, and say which one you used and that it can change.
+4. **Let them hear it.** Before voicing the whole script with a preset voice, play one
+   line in two or three of them: `hyperframes tts "<line>" -v am_michael -o a.wav` for
+   Kokoro, `qwen_voice.py --audition` for Qwen3-TTS.
+5. **Save the choice** in the brand's `brand.md`, or without a brand in
+   `.favstash-studio/preferences.md` (create it if needed): the source, the
+   voice name and its direction. The next reel starts from it.
 
 **The creator's own voice is the default.** Record each line as its own take, or
 clone it. A cloned or synthetic voice is used only for the person whose voice it
@@ -84,6 +112,73 @@ python3 <edit-video>/scripts/voice.py work/<reel> --engine hyperframes --tempo 1
 
 If the packages are missing, `voice.py` stops with the HyperFrames error and points
 back here.
+
+## Qwen3-TTS: free, directed line by line
+
+Qwen3-TTS (Apache-2.0) runs locally on macOS, Windows and Linux.
+You tell each speaker how to talk, and any line how to be said. It is slower and
+heavier than Kokoro, so use it when the read has to carry the reel. It needs Python
+3.11 or newer, about 5 GB of free memory, and 4 to 11 GB of disk for its packages and
+the model, which downloads on first use: ask before installing it.
+
+```bash
+python3 -m venv <workspace>/.favstash-studio/venv
+<workspace>/.favstash-studio/venv/bin/python -m pip install --upgrade pip    # pip 25.1 can crash on the next line
+<workspace>/.favstash-studio/venv/bin/python -m pip install -r <edit-video>/qwen-requirements.txt
+```
+
+(On Windows the venv's Python is `.favstash-studio\venv\Scripts\python.exe`.) pip picks
+the runtime that fits the computer, and `voice.py` uses the graphics card when it can. Two
+cases are worth a step between those lines:
+
+- **Windows with an NVIDIA card:** without this, it runs on the processor.
+  `… -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu130`
+- **Linux without an NVIDIA card:** this saves about 4 GB.
+  `… -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu`
+
+It works without a graphics card, only slower. Lines about SoX and flash-attn being
+missing are harmless. It shares the venv with Kokoro, and the doctor reports it as
+`qwenVoiceReady`. In the spec:
+
+```python
+VOICES = {'host': 'Aiden', 'guest': 'Serena'}
+DIRECTIONS = {'host': 'An engaging storyteller, natural and conversational, quick and fluent. Never theatrical, never slow.',
+              'guest': 'A calm, confident helper, warm and brisk.'}
+ACTING = {3: 'a sly, delighted reveal'}      # line 3 only; most lines need none
+```
+
+```bash
+python3 <edit-video>/scripts/voice.py work/<reel> --engine qwen --tempo 1.05
+```
+
+| Voice | Sound | Native language |
+|---|---|---|
+| `Ryan` | Man, dynamic, strong rhythm | English |
+| `Aiden` | Man, sunny American, clear | English |
+| `Vivian` | Young woman, bright, slightly edgy | Chinese |
+| `Serena` | Young woman, warm, gentle | Chinese |
+| `Uncle_Fu` | Older man, low and mellow | Chinese |
+| `Dylan` | Young man, clear, natural | Chinese (Beijing) |
+| `Eric` | Man, lively, slightly husky | Chinese (Sichuan) |
+| `Ono_Anna` | Woman, playful, light | Japanese |
+| `Sohee` | Woman, warm, emotional | Korean |
+
+This engine reads English; a voice from another language can carry its accent. For
+another language, make the takes elsewhere and use `files`. Let the
+creator choose by ear, on one line of their own script:
+
+```bash
+<workspace>/.favstash-studio/venv/bin/python <edit-video>/scripts/qwen_voice.py --audition "<a line>" work/auditions --voices Ryan,Aiden,Serena --direction "..."
+```
+
+- **One steady direction per speaker.** Ask for the energy you want. "Slow", "low" or
+  "quiet" makes a read drag, and a note on every line makes it swing.
+- **Takes are checked.** The model sometimes drops, repeats or adds words, so `voice.py`
+  hears each take back and makes a wrong one again, up to four tries. If none matches,
+  it keeps the closest and names the line: listen to it, and spell a hard name in `SPOKEN`.
+- **`--redo 2,4`** makes those lines again with a new read; `--redo all` makes every line
+  again, for example after changing a voice, a direction or the engine.
+- **One heavy job at a time.** With 8 GB of memory, don't voice while a video renders.
 
 ## ElevenLabs: the most natural read, exact timings
 

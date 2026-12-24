@@ -13,7 +13,7 @@ spec.py defines:
               the character keeps its mouth shut on it.
   CHARACTER   options for the kid: {'look': 'boy'|'girl', 'skin', 'hair', 'top', 'bottom', 'shoes'} (colours as '#rrggbb').
   BACKGROUND  the stage colour (floor and sky), and ACCENT, the colour of accent words.                       optional
-  VOICES      for edit-video's voice.py, e.g. {'host': 'af_heart'}.
+  VOICES      for edit-video's voice.py, e.g. {'host': 'af_heart'} (Kokoro) or {'host': 'Serena'} (Qwen3-TTS).
   def build(T) -> dict(shots=[...], acts=[...], card=..., sfx=[...])
      shots   [[t, 'full'|'close'|'side'], ...]  camera shots, each from its start time; 'side' leaves room for the card
      acts    [[t, 'wave'|'point'|'hop'|'happy', end?], ...]  what the character does; an act lasts until its end or the reel's
