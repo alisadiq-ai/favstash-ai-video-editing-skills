@@ -12,6 +12,8 @@ only what is true, keep it short, and never store passwords or API keys here.
 ## Voice
 
 - How the creator talks (words they use, words they never say):
+- Voice for reels without a camera (their recording, or Kokoro, Qwen3-TTS or
+  ElevenLabs with the voice name and direction):
 - Facts and results they're happy to state on camera (real ones only):
 - Products and what they actually do:
 

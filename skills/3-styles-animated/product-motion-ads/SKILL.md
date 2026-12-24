@@ -121,9 +121,9 @@ revision (`ad-v01`, `ad-v02`, …) and keep the earlier ones.
    lines, the call to action and the sound events. Get the creator's OK on the plan
    when they are present.
 3. **Voiceover first, when there is one.** The creator's own recording is best.
-   Otherwise add one with ElevenLabs if needed, or HyperFrames' local
-   text-to-speech (`hyperframes tts`; it downloads a voice model once, then runs
-   offline). Get word timings from a transcription or the service's alignment,
+   Otherwise use a free local voice (Kokoro through `hyperframes tts`, or Qwen3-TTS;
+   each downloads its model once, then runs offline) or
+   ElevenLabs: `edit-video`'s voice options say how to choose. Get word timings from a transcription or the service's alignment,
    and take every beat's frame from them: the click lands on "send", the reveal on
    its word. Cut and place whole lines on the audio's real silences instead
    (`ffmpeg -i voice.wav -af silencedetect=n=-40dB:d=0.12 -f null -`): alignment

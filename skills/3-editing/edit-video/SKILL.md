@@ -163,8 +163,10 @@ the combined mix, not isolated cue levels.
 
 Animated reels (`animated-explainer`, `film-styles`, `3d-character`) start from a locked voice:
 [`scripts/voice.py`](scripts/voice.py) places one take per line and writes every word's
-time, from the creator's own recording, a free local voice or ElevenLabs. See
-[voice options](references/voice.md), including how to clone your own voice for free.
+time, from the creator's own recording, a free local voice (Kokoro or
+Qwen3-TTS) or ElevenLabs. Unless the request or the brand already names the voice,
+ask for it once with the brief: [voice options](references/voice.md) has the choices,
+what each needs and how to clone your own voice for free.
 
 When sounds follow on-screen events, put each one on the **first frame that shows
 its event**: struck sounds on their attack, swells on their peak.

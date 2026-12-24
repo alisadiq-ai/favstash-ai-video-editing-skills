@@ -15,6 +15,8 @@ no more questions. Defaults:
 - **Format**: a 1080×1920 reel at 30 fps, 15–45 s, unless the user asks for YouTube:
   1920×1080 at the style's frame rate, 2–8 min. A stepped style steps its own clock.
 - **Voice and captions in the language the user writes in.** One caption language.
+- **Whose voice.** Use the one the brand already has; otherwise put it in the same message,
+  with the choices from `edit-video`'s voice options (`references/voice.md`).
 - **Loudness −14 LUFS.**
 
 Requests that only change the plan:

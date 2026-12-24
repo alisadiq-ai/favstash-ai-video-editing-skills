@@ -67,7 +67,7 @@ the presenter picks up every `pose-*.png` and every entry in `patches.json`.
 - **Small and in the scene.** A badge of about 200 px or a corner presenter of about
   650 px. It never covers text being read.
 - **The voice matches the character.** The creator's own voice, or a clone of it
-  with their OK. See `animated-explainer`'s voice options for free local voices.
+  with their OK. See `edit-video`'s voice options for the free local voices.
 
 ## Pitfalls already paid for
 

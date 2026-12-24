@@ -58,7 +58,7 @@ to hold a long explanation.
 Work in a run folder from `edit-video` (`scripts/new-edit.mjs`), one folder per video
 under `work/<name>/`.
 
-1. **Brief.** Style, topic, format (reel or YouTube), length, voice, and whether the
+1. **Brief.** Style, topic, format (reel or YouTube), length, voice (`edit-video`'s voice options), and whether the
    user has their own footage, photos, data, logo or music. Ask once.
 2. **Read the style**, then write `TREATMENT.md` with [directing](references/directing.md):
    three structures, the one you chose, the opening frame by frame, a shot list (and

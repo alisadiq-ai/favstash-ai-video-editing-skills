@@ -51,9 +51,11 @@ folder `work/<reel>/` with its `spec.py` and `voice/`. Start from
 
 1. **Script.** One idea, 10–40 s, short lines. Mark the word to stress with
    `*stars*`; the character nods on it.
-2. **Voice.** `edit-video`'s `scripts/voice.py work/<reel> --engine files|hyperframes`
+2. **Voice.** `edit-video`'s `scripts/voice.py work/<reel> --engine files|hyperframes|qwen`
    writes `voice/vo.wav` and every word's time. Use a voice that suits the
-   character; `edit-video`'s voice options cover free local voices and cloning.
+   character. If the request or the brand doesn't name one, ask once: `edit-video`'s
+   voice options (`references/voice.md`) cover the free local voices (Kokoro,
+   Qwen3-TTS), ElevenLabs and cloning.
 3. **Spec.** `build(T)` returns the shots (`full`, `close`, `side`) and when they
    cut, the acts (`wave`, `point`, `hop`, `happy`) and when they start and end, the
    card, and one sound cue per visible event. The contract is in the docstring of

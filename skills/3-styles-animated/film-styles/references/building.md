@@ -95,7 +95,7 @@ vendor three.js next to the page and import it through an import map; the
 
 ## The voice is the clock
 
-Lock the voice first: `python3 <edit-video>/scripts/voice.py work/<reel> --engine files|hyperframes|elevenlabs`.
+Lock the voice first: `python3 <edit-video>/scripts/voice.py work/<reel> --engine files|hyperframes|qwen`.
 `voice/timing.json` holds `lines` (each with `start`, `end` and `words`, each word
 with `w`, `s`, `e`) and `duration`. Cut, slam, light and click on the word that
 names the thing. Captions are built from the same words, so they are always in sync.

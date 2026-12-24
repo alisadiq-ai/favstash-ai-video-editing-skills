@@ -2,23 +2,26 @@
 """Lock the voice for an animated reel (animated-explainer, 3d-character): one take per line, levelled, placed back to back, with every word's
 start and end. Everything the reel shows or plays is keyed to these word times, so make the voice first.
 
-    python3 <edit-video>/scripts/voice.py <edit>/work/<reel> --engine files|hyperframes [--tempo 1.05] [--redo 0,3]
+    python3 <edit-video>/scripts/voice.py <edit>/work/<reel> --engine files|hyperframes|qwen [--tempo 1.05] [--redo 0,3|all]
 
 Engines (see edit-video's references/voice.md):
   files        takes you made elsewhere (your own recording, Chatterbox, ElevenLabs or any TTS): voice/takes/00.wav, 01.wav, ...
                one per line, in LINES order (.wav, .mp3 or .m4a). Word times come from `hyperframes transcribe`, or from
                voice/takes/NN.words.json ([{"text", "start", "end"}] in the take's own time) when a service gave timestamps.
   hyperframes  free and local: HyperFrames' Kokoro voices (`hyperframes tts`), then `hyperframes transcribe`.
+  qwen         free and local: Qwen3-TTS voices you direct in plain words (qwen_voice.py). Every take is
+               heard back with `hyperframes transcribe`; one with missing, wrong or extra words is made again.
 This script never calls a hosted voice service and never reads a key.
 
 The reel's spec.py supplies LINES (the same markup the style's build.py reads), GUEST (default 'Agent'), SPOKEN = {'shown word': 'how it is
 said'} for the voice only, and VOICES = {'host': '<voice>', 'guest': '<voice>'}: a Kokoro voice such as 'am_michael' for
-hyperframes. Writes voice/vo.wav and voice/timing.json. Existing takes are reused; --redo
-regenerates the listed lines. Needs python3, numpy and ffmpeg; HyperFrames comes from edit-video's workspace runtime
-(FAVSTASH_HYPERFRAMES overrides). The free voice also needs kokoro-onnx and soundfile: with the workspace venv from
+hyperframes, a Qwen voice such as 'Ryan' for qwen. For qwen it can also supply DIRECTIONS = {'host': 'how this speaker talks'} and
+ACTING = {3: 'how line 3 is said'}. Writes voice/vo.wav and voice/timing.json. Existing takes are reused, whichever engine
+made them; --redo regenerates the listed lines. Needs python3, numpy and ffmpeg; HyperFrames comes from edit-video's workspace runtime
+(FAVSTASH_HYPERFRAMES overrides). Kokoro also needs kokoro-onnx and soundfile, Qwen the packages in qwen-requirements.txt: with the workspace venv from
 references/voice.md (.favstash-studio/venv), this script uses it on its own when the current Python lacks them.
 """
-import argparse, difflib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+import argparse, difflib, importlib.util, json, os, pathlib, platform, random, re, shutil, subprocess, sys, tempfile
 
 
 def workspace_venv(*starts):
@@ -35,8 +38,8 @@ try:
     import numpy as np
 except ModuleNotFoundError:
     venv = workspace_venv(*sys.argv[1:2])
-    if venv and pathlib.Path(sys.executable).resolve() != venv.resolve():
-        os.execv(str(venv), [str(venv), *sys.argv])
+    if venv and pathlib.Path(sys.prefix).resolve() != venv.parents[1].resolve():   # the interpreters can be one file
+        raise SystemExit(subprocess.run([str(venv), *sys.argv]).returncode)     # os.execv returns at once on Windows
     raise SystemExit('voice.py needs numpy: pip install numpy, or set up the workspace venv (references/voice.md).')
 
 SR = 48000
@@ -101,22 +104,22 @@ def trim(x):
     return x[a:b]
 
 
-KOKORO = ('kokoro_onnx', 'soundfile')
+KOKORO, QWEN = ('kokoro_onnx', 'soundfile'), ('mlx_audio' if (sys.platform, platform.machine()) == ('darwin', 'arm64') else 'qwen_tts', 'soundfile')
 
 
-def kokoro_python(start):
-    """The Python that `hyperframes tts` should use: HYPERFRAMES_PYTHON if set; this interpreter when it has the
-    Kokoro packages; else the workspace venv (.favstash-studio/venv) that the setup guide creates. None = HyperFrames'
+def voice_python(start, packages):
+    """The Python that a free voice should use: HYPERFRAMES_PYTHON if set; this interpreter when it has the voice's
+    packages; else the workspace venv (.favstash-studio/venv) that the setup guide creates. None = HyperFrames'
     own default (python3 on PATH)."""
     if os.environ.get('HYPERFRAMES_PYTHON'): return os.environ['HYPERFRAMES_PYTHON']
-    if all(importlib.util.find_spec(m) for m in KOKORO): return sys.executable
+    if all(importlib.util.find_spec(m) for m in packages): return sys.executable
     venv = workspace_venv(start)
     return str(venv) if venv else None
 
 
 def tts_hyperframes(hf, text, voice, out):
     env = dict(os.environ)
-    py = kokoro_python(out.parent)
+    py = voice_python(out.parent, KOKORO)
     if py: env['HYPERFRAMES_PYTHON'] = py
     r = subprocess.run([*hf, 'tts', text, '-v', voice, '-o', str(out), '--json'], capture_output=True, text=True, env=env)
     if r.returncode or not out.exists():
@@ -131,6 +134,63 @@ def heard(hf, wav):
         p = pathlib.Path(d) / 'transcript.json'
         if r.returncode or not p.exists(): raise SystemExit(f'hyperframes transcribe failed: {(r.stdout + r.stderr)[-500:]}')
         return json.loads(p.read_text())
+
+
+QWEN_TRIES = 4                      # a take that fails the heard-back check is made again with another seed
+
+
+def qwen_say(start, jobs):
+    """Voice the jobs with qwen_voice.py, in its own process and the Python that has its packages."""
+    py = voice_python(start, QWEN)
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d) / 'jobs.json'; p.write_text(json.dumps(jobs), encoding='utf-8')
+        if not py or subprocess.run([str(py), str(pathlib.Path(__file__).with_name('qwen_voice.py')), '--jobs', str(p)]).returncode:
+            raise SystemExit('Qwen3-TTS failed. It needs the packages in qwen-requirements.txt. See "Qwen3-TTS" in references/voice.md.')
+
+
+def misheard(want, got):
+    """How many words a take got wrong. A close match is the recogniser's spelling ("Kokoro", "Cocoro"), and a number
+    may be written as digits or words, so neither counts; a lost "n't" does."""
+    a, b = ([w for w in map(norm, ws) if w] for ws in (want, got)); bad = 0
+    for op, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == 'equal': continue
+        x, y = ''.join(a[i:j]), ''.join(b[k:l]); dx, dy = re.sub(r'\D', '', x), re.sub(r'\D', '', y)
+        if dx and dy: same = dx == dy
+        elif dx or dy: same = bool(x and y)
+        else: same = x.endswith("n't") == y.endswith("n't") and difflib.SequenceMatcher(None, x, y).ratio() >= .6
+        if not same: bad += max(j - i, l - k)
+    return bad
+
+
+def qwen_takes(hf, spec, lines, todo, redo, takes):
+    """Voice the lines in `todo`, hear each take back, and make a wrong one again with another seed. The best take of each
+    line stays in voice/takes."""
+    from qwen_voice import VOICES as QWEN_VOICES
+    voices, directions, acting = (getattr(spec, k, {}) for k in ('VOICES', 'DIRECTIONS', 'ACTING'))
+    for who in {lines[i][0] for i in todo}:
+        if voices.get(who) not in QWEN_VOICES:
+            raise SystemExit(f"spec.py VOICES needs a Qwen voice for '{who}', not {voices.get(who)!r}: {', '.join(QWEN_VOICES)}")
+    # the same line and seed give the same take, so a line sent back with --redo starts from a new one
+    seeds = {i: random.randrange(10 ** 6) if i in redo else 7 + 101 * i for i in todo}
+    best = {}; left = list(todo)
+    with tempfile.TemporaryDirectory() as d:
+        for n in range(QWEN_TRIES):
+            jobs = [{'text': lines[i][2], 'voice': voices[lines[i][0]], 'seed': seeds[i] + 7 * n, 'out': str(pathlib.Path(d) / f'{i:02d}-{n}.wav'),
+                     'direction': ' '.join(filter(None, [directions.get(lines[i][0], ''), acting.get(i) and f'This line: {acting[i]}.']))} for i in left]
+            qwen_say(takes, jobs)
+            for i, job in zip(left, jobs):       # keep them all before the first check, so a failed transcriber loses nothing
+                if i in best: continue
+                for p in takes.glob(f'{i:02d}.*'): p.unlink()
+                shutil.copy(job['out'], takes / f'{i:02d}.wav')
+            for i, job in zip(left, jobs):
+                got = ' '.join(w['text'] for w in heard(hf, job['out'])).split()
+                bad = min(misheard(lines[i][1], got), misheard(lines[i][2].split(), got))
+                if i not in best or bad < best[i]:
+                    best[i] = bad; shutil.copy(job['out'], takes / f'{i:02d}.wav')
+                if bad: print(f"  line {i}: heard \"{' '.join(got)}\"", file=sys.stderr)
+            left = [i for i in left if best[i]]
+            if not left: break
+    for i in left: print(f'line {i}: no take matched the script in {QWEN_TRIES} tries; kept the closest. Listen to it, and spell a hard name in SPOKEN', file=sys.stderr)
 
 
 def place_words(spoken, ndisp, words, offset):
@@ -158,20 +218,25 @@ def place_words(spoken, ndisp, words, offset):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('reel'); ap.add_argument('--engine', choices=['files', 'hyperframes'], required=True)
+    ap.add_argument('reel'); ap.add_argument('--engine', choices=['files', 'hyperframes', 'qwen'], required=True)
     ap.add_argument('--tempo', type=float, default=1.0, help='speed every take up (pitch kept), e.g. 1.05')
-    ap.add_argument('--redo', default='', help='comma-separated line numbers to regenerate')
+    ap.add_argument('--redo', default='', help='comma-separated line numbers to regenerate, or all')
     a = ap.parse_args()
     reel = pathlib.Path(a.reel).resolve(); spec = load_spec(reel)
     voices = getattr(spec, 'VOICES', {}); takes = reel / 'voice/takes'; takes.mkdir(parents=True, exist_ok=True)
-    redo = {int(n) for n in a.redo.split(',') if n.strip()}
-    hf = find_hyperframes(reel) if a.engine == 'hyperframes' else None   # files: only needed to transcribe
+    lines = lines_of(spec)
+    redo = set(range(len(lines))) if a.redo == 'all' else {int(n) for n in a.redo.split(',') if n.strip()}
+    hf = find_hyperframes(reel) if a.engine != 'files' else None         # files: only needed to transcribe
+    kept = [i for i in range(len(lines)) if i not in redo and any(p.suffix in ('.wav', '.mp3', '.m4a') for p in takes.glob(f'{i:02d}.*'))]
+    if a.engine != 'files' and kept: print(f'keeping the takes already made for lines {kept}; --redo makes them again')
+    todo = [i for i in range(len(lines)) if i not in kept]
+    if a.engine == 'qwen' and todo: qwen_takes(hf, spec, lines, todo, redo, takes)
     bus, t, LN = np.zeros(SR * 180, np.float32), AT, []
-    for i, (who, disp, text, spoken) in enumerate(lines_of(spec)):
+    for i, (who, disp, text, spoken) in enumerate(lines):
         found = sorted(p for p in takes.glob(f'{i:02d}.*') if p.suffix in ('.wav', '.mp3', '.m4a'))
-        if a.engine != 'files' and (i in redo or not found):
+        if a.engine == 'hyperframes' and i in todo:
             if who not in voices: raise SystemExit(f"spec.py VOICES needs a '{who}' voice for the {a.engine} engine")
-            for p in found: p.unlink()
+            for p in takes.glob(f'{i:02d}.*'): p.unlink()      # and its old word times
             tts_hyperframes(hf, text, voices[who], takes / f'{i:02d}.wav')
             found = sorted(p for p in takes.glob(f'{i:02d}.*') if p.suffix in ('.wav', '.mp3', '.m4a'))
         if not found: raise SystemExit(f'line {i}: no take at voice/takes/{i:02d}.wav ("{text}")')

@@ -10,7 +10,9 @@ Paste this into Claude Code or Codex from the video editing skills checkout.
    [AGENTS.md](../../AGENTS.md). The checkout itself is the studio workspace
    unless the user already works in another creator folder. Ask in one message
    what footage to use, which account it's for and what the first reel should
-   communicate. Make that account a brand (`npm run brand -- init`, then
+   communicate. For a reel without a camera, ask in the same message whose voice
+   it should have, from `edit-video`'s
+   [voice options](../../skills/3-editing/edit-video/references/voice.md). Make that account a brand (`npm run brand -- init`, then
    `npm run brand -- new <id> --name <name> --channels instagram:@handle`) and
    fill its `brand.md` from what the user tells you. Keep source footage in
    place and allocate a new reel for the edit.
