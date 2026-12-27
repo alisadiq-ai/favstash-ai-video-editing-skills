@@ -1,6 +1,6 @@
 ---
 name: edit-video
-description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, film-styles, 3d-character) for the finished look, or a style the creator saved with capture-style, and cartoon-character for a lip-synced character."
+description: "Edit Reels, TikToks and YouTube Shorts from a brief, footage or reference: cut, captions, sound, motion graphics, safe areas and review of the encoded export. The base for every edit; add one style skill (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage, animated-explainer, cinematic-3d, film-styles, 3d-character) for the finished look, or a style the creator saved with capture-style, and cartoon-character for a lip-synced character."
 ---
 
 # Edit video
@@ -19,6 +19,7 @@ stay simple; a product claim may need moving proof.
 | `breakout-card` | Grid page, speaker in a bottom card with their head breaking out, one-to-two-word captions | Talking-head explainers that alternate graphics and personal lines |
 | `product-motion-ads` | Motion graphics built from the product itself, one continuous piece where each scene turns into the next | Promoting something the creator built, free resources and comment-to-DM giveaways; no camera footage needed |
 | `text-over-footage` | One readable line over B-roll that matches it | Jokes, observations and short setup/payoff reels |
+| `cinematic-3d` | Modeled geometry, material detail, lighting and camera motion | Product films, environments and matched before/after shots |
 | `animated-explainer` | Fully animated: a lit colour field and one big hero card per spoken beat, the line word-lit at the top, keyed to a locked voice | Tool, product and idea explainers and two-voice conversations when the creator doesn't film |
 | `film-styles` | One of 99 film looks drawn in code: whiteboard, stick figures, tablet sketch, chalkboard, watercolour, cel anime, manga, newsreel, caption news, data stories, 3D maps, isometric, tilt-shift, brick toy, risograph, neon and more | A whole reel, or a 16:9 YouTube explainer in chapters, with no camera; each style says what goes first |
 | `3d-character` | A cute 3D chibi kid (boy or girl) talking to camera on a pastel stage, camera cuts on the words; Three.js, no Blender | Playful explainers and announcements when the creator doesn't film |

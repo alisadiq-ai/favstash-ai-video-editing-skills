@@ -9,7 +9,7 @@ import vm from "node:vm";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SHELF = { "adaptive-glass": "on-camera", "breakout-card": "on-camera", "motion-effects": "on-camera", "paper-grid": "on-camera", "text-over-footage": "on-camera",
-  "animated-explainer": "animated", "product-motion-ads": "animated", "film-styles": "animated", "cartoon-character": "characters", "3d-character": "characters", "blender-director": "characters" };
+  "animated-explainer": "animated", "cinematic-3d": "animated", "product-motion-ads": "animated", "film-styles": "animated", "cartoon-character": "characters", "3d-character": "characters", "blender-director": "characters" };
 const styleDir = (name) => path.join(root, "skills", `3-styles-${SHELF[name]}`, name);
 
 // Skills install one folder each, so every style has to work without its siblings.
@@ -193,4 +193,23 @@ test("film-styles ships every style with reel and YouTube formats and working li
       await fs.access(resolved);
     }
   }
+});
+
+test("cinematic-3d installs alone and validates inputs before starting Metal", { skip: !python }, async (context) => {
+  const installed = await installAlone(context, "cinematic-3d");
+  const runner = path.join(installed, "scripts/render.py");
+  const scene = path.join(installed, "assets/product.metal");
+  await fs.access(path.join(installed, "scripts/frames.swift"));
+  await fs.access(scene);
+  const run = (...args) => spawnSync("python3", [runner, ...args], { encoding: "utf8" });
+  assert.match(run("--help").stdout, /block,hero/);
+  const out = path.join(installed, "sample.mp4");
+  const odd = run(scene, out, "--size", "721x720");
+  assert.equal(odd.status, 2);
+  assert.match(odd.stderr, /even dimensions/);
+  await fs.writeFile(out, "preserve");
+  const collision = run(scene, out);
+  assert.equal(collision.status, 2);
+  assert.match(collision.stderr, /unused output/);
+  assert.equal(await fs.readFile(out, "utf8"), "preserve");
 });

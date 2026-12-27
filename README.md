@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/alisadiq-ai/favstash-ai-video-editing-skills/stargazers"><img src="https://img.shields.io/github/stars/alisadiq-ai/favstash-ai-video-editing-skills?style=flat&color=8b5cf6&label=stars" alt="GitHub stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3b82f6" alt="License: Apache 2.0" /></a>
-  <img src="https://img.shields.io/badge/skills-17-6366f1" alt="17 skills" />
+  <img src="https://img.shields.io/badge/skills-18-6366f1" alt="18 skills" />
   <img src="https://img.shields.io/badge/film%20looks-99-ec4899" alt="99 film looks" />
 </p>
 
@@ -147,7 +147,7 @@ No camera, no video model, no stock footage and no extra subscription: it runs o
 
 ## ⚡ Install in one prompt
 
-Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all seventeen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
+Paste this into Claude Code, Codex, Cursor or another local coding agent. It installs all eighteen skills and the media tools they need, renders a test video and connects FavStash. You only sign in.
 
 ```text
 Set up FavStash Studio for my short-form workflow.
@@ -155,7 +155,7 @@ Clone https://github.com/alisadiq-ai/favstash-ai-video-editing-skills into a
 folder I'll keep as my studio, and follow:
 https://raw.githubusercontent.com/alisadiq-ai/favstash-ai-video-editing-skills/main/INSTALL_FOR_AGENTS.md
 
-Install all seventeen skills and the local media tools they need in my workspace.
+Install all eighteen skills and the local media tools they need in my workspace.
 Check whether FavStash is connected; if not, connect it with the FavStash CLI
 (Codex or Claude Code) or guide me through sign-in. Verify the setup, then tell
 me how to start my first reel.
@@ -176,6 +176,10 @@ me how to start my first reel.
 <td width="33%" valign="top" align="center"><a href="skills/3-styles-animated/animated-explainer/SKILL.md"><img src="assets/previews/tiles/animated-explainer.jpg" width="100%" alt="Animated explainer: one hero card per beat with the spoken line lit word by word"></a><br><b><a href="skills/3-styles-animated/animated-explainer/SKILL.md">animated-explainer</a></b><br><sub>A reel keyed to the voice, one hero card per beat.</sub></td>
 <td width="33%" valign="top" align="center"><a href="skills/3-styles-animated/product-motion-ads/SKILL.md"><img src="assets/previews/tiles/product-motion-ads.jpg" width="100%" alt="Product motion ads: a hook over the product's phone screen"></a><br><b><a href="skills/3-styles-animated/product-motion-ads/SKILL.md">product-motion-ads</a></b><br><sub>A motion ad built from your own product.</sub></td>
 </tr></table>
+
+[**Cinematic 3D**](skills/3-styles-animated/cinematic-3d/SKILL.md) builds a real 3D shot with modeled detail, reflections and camera motion. Use your existing renderer or try the included camera turntable on Apple silicon.
+
+> Make an eight-second film of a mechanical watch. Start with a simple model, reveal the finished case on the same camera move, then follow a highlight across the dial. Keep the scene editable.
 
 ### Characters: a presenter for any reel
 
@@ -399,7 +403,7 @@ with OAuth ([connection guide](https://www.favstash.app/docs/ai-connect)).
 <details>
 <summary>Install as a Claude plugin</summary>
 
-This repository is also a Claude plugin, `favstash-creator-skills`, with all seventeen
+This repository is also a Claude plugin, `favstash-creator-skills`, with all eighteen
 skills and the FavStash connector. Load it in Claude Code for one session:
 
 ```bash
@@ -456,7 +460,7 @@ No. Describe the video in a sentence or hand over your clips. The agent plans it
 <details>
 <summary><b>How do I install it in Claude Code or Codex?</b></summary>
 
-Paste the [one-prompt install](#install) into Claude Code or Codex. It installs the seventeen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills` or load the repo as a Claude Code plugin: see [other ways to install](#other-ways-to-install).
+Paste the [one-prompt install](#install) into Claude Code or Codex. It installs the eighteen skills and the media tools they need, then renders a test video. You can also add the skills with `npx skills` or load the repo as a Claude Code plugin: see [other ways to install](#other-ways-to-install).
 
 </details>
 

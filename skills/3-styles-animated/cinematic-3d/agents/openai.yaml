@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cinematic 3D"
+  short_description: "Build detailed 3D shots with light, motion and depth"
+  default_prompt: "Use $cinematic-3d to create a polished 3D video with an editable scene and a verified render."
