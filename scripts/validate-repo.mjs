@@ -20,6 +20,7 @@ const expectedSkills = [
   "3-styles-characters/blender-director",
   "3-styles-on-camera/adaptive-glass",
   "3-styles-animated/animated-explainer",
+  "3-styles-animated/cinematic-3d",
   "3-styles-animated/film-styles",
   "3-styles-on-camera/breakout-card",
   "3-styles-characters/cartoon-character",

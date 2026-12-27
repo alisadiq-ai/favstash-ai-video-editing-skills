@@ -1,6 +1,6 @@
 # Install FavStash creator skills
 
-Use this guide when the user asks to set up this pack. Install the seventeen skills,
+Use this guide when the user asks to set up this pack. Install the eighteen skills,
 prepare the local editing tools and connect FavStash. Reuse what already works;
 ask the user only for a needed workspace choice, system permission or account
 sign-in. This setup does not authorize publishing, scheduling or uploads.
@@ -71,6 +71,10 @@ HyperFrames also publishes its own agent skills for composition mechanics, which
 `.favstash-studio/runtime/node_modules/.bin/hyperframes skills`; they install for
 the user's AI tools globally, so skip them if the user prefers a project-only setup.
 
+The `cinematic-3d` workflow works with your existing 3D renderer. Its optional
+Metal example uses macOS on Apple silicon with Python 3, swiftc, FFmpeg and
+ffprobe. Skip that example on other platforms.
+
 The `paper-grid` and `breakout-card` styles and the duplicate check also use
 Python 3. When the creator wants them, install the packages into a virtual
 environment or the user's own Python (not system-wide with elevation):
@@ -105,7 +109,7 @@ On Windows the venv's pip is `.favstash-studio\venv\Scripts\pip.exe`. The first
 ## 3. Install the skills for the current agent
 
 **Studio route:** from the clone, run `npm run brand -- link`. It makes all
-seventeen skills, and later the brands' own, discoverable to Claude Code
+eighteen skills, and later the brands' own, discoverable to Claude Code
 (`.claude/skills`) and Codex (`.agents/skills`) as links into the clone, so updates
 apply in place. Don't also install the plugin or copies for the same folder:
 duplicate skills confuse discovery. On Windows without symlink rights, use the
@@ -116,12 +120,12 @@ workspace**, using the clone as its source. Choose the actual host identifier
 (for example `codex`, `claude-code` or `cursor`); inspect CLI help for other hosts.
 
 ```bash
-npx --yes skills add "<pack>" --agent <agent-id> --skill find-ideas --skill write-script --skill edit-video --skill adaptive-glass --skill paper-grid --skill breakout-card --skill product-motion-ads --skill text-over-footage --skill animated-explainer --skill 3d-character --skill film-styles --skill cartoon-character --skill blender-director --skill motion-effects --skill clip-stream --skill capture-style --skill publish-and-analyze --copy --yes
+npx --yes skills add "<pack>" --agent <agent-id> --skill find-ideas --skill write-script --skill edit-video --skill adaptive-glass --skill paper-grid --skill breakout-card --skill product-motion-ads --skill text-over-footage --skill cinematic-3d --skill animated-explainer --skill 3d-character --skill film-styles --skill cartoon-character --skill blender-director --skill motion-effects --skill clip-stream --skill capture-style --skill publish-and-analyze --copy --yes
 ```
 
 Install for this project by default. Use global scope only if the user asks for
 availability across projects. Do not target every installed agent. Verify that
-all seventeen skills were installed with their scripts, references and assets
+all eighteen skills were installed with their scripts, references and assets
 (`edit-video`'s SFX, each style's builder, the fonts, the sample characters). Check `npx skills list --agent <agent-id>` from the same
 workspace. If the host needs a reload for discovery, tell the user exactly what
 to reload.
@@ -268,7 +272,7 @@ turn the best one into a few hooks to test and a shared body in my voice.
 ```text
 Use $edit-video to turn these takes into a reel in the style that fits
 (adaptive-glass, paper-grid, breakout-card, product-motion-ads, text-over-footage,
-animated-explainer or 3d-character), and show me
+animated-explainer, cinematic-3d or 3d-character), and show me
 the reviewed export before any publishing step.
 ```
 

@@ -1,6 +1,6 @@
 # FavStash creator skills
 
-Seventeen skills in four stages of the short-form loop. For a user-requested
+Eighteen skills in four stages of the short-form loop. For a user-requested
 installation, follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md).
 
 | Stage | Skill | Use it to |
@@ -12,7 +12,7 @@ installation, follow [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md).
 | 3 · Edit | [clip-stream](skills/3-editing/clip-stream/SKILL.md) | Find a long stream's or VOD's best moments and cut the kept ones into 9:16 clips for `edit-video` |
 | 3 · Style, on camera | [breakout-card](skills/3-styles-on-camera/breakout-card/SKILL.md), [paper-grid](skills/3-styles-on-camera/paper-grid/SKILL.md), [adaptive-glass](skills/3-styles-on-camera/adaptive-glass/SKILL.md), [text-over-footage](skills/3-styles-on-camera/text-over-footage/SKILL.md) | Add exactly one finished look to a reel with the creator or their footage |
 | 3 · Style, on camera | [motion-effects](skills/3-styles-on-camera/motion-effects/SKILL.md) | Add named motion effects (kinetic hook, gravity drop, orbit, vertigo, rewind and 28 more) to any edit |
-| 3 · Style, animated | [animated-explainer](skills/3-styles-animated/animated-explainer/SKILL.md), [product-motion-ads](skills/3-styles-animated/product-motion-ads/SKILL.md) | Make a whole reel with no camera: a voice-keyed explainer, or a product ad |
+| 3 · Style, animated | [cinematic-3d](skills/3-styles-animated/cinematic-3d/SKILL.md), [animated-explainer](skills/3-styles-animated/animated-explainer/SKILL.md), [product-motion-ads](skills/3-styles-animated/product-motion-ads/SKILL.md) | Make a whole reel with no camera: a 3D scene, a voice-keyed explainer or a product ad |
 | 3 · Style, animated | [film-styles](skills/3-styles-animated/film-styles/SKILL.md) | Make a whole reel or a 16:9 YouTube explainer in one of 99 film looks (whiteboard, stick figures, cel anime, newsreel, 3D maps, tilt-shift…) |
 | 3 · Style, characters | [cartoon-character](skills/3-styles-characters/cartoon-character/SKILL.md), [3d-character](skills/3-styles-characters/3d-character/SKILL.md), [blender-director](skills/3-styles-characters/blender-director/SKILL.md) | Add a presenter: a lip-synced 2D cartoon (a sample, or the creator's own made with AI), a cute 3D kid, or a Blender 3D sitcom directed from a script |
 | 4 · Publish & learn | [publish-and-analyze](skills/4-publish-and-learn/publish-and-analyze/SKILL.md) | Export, cover, variants, scheduling after approval and results |
